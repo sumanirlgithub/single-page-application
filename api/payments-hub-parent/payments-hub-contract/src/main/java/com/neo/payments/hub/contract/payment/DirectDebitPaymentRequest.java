@@ -21,6 +21,8 @@ public record DirectDebitPaymentRequest(
 
         PaymentMethod paymentMethod,
 
+        String originatingSystemReference,
+
         String debtorName,
 
         String debtorIban,

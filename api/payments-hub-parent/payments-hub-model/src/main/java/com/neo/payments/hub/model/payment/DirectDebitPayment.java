@@ -3,8 +3,11 @@ package com.neo.payments.hub.model.payment;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.neo.payments.hub.contract.payment.PaymentAction;
 import com.neo.payments.hub.contract.payment.PaymentMethod;
+import com.neo.payments.hub.contract.payment.PaymentStatus;
 import com.neo.payments.hub.model.bankaccount.BankAccount;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.RequiredArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -64,6 +67,7 @@ public final class DirectDebitPayment extends Payment {
             Integer idInternal,
             PaymentAction paymentAction,
             PaymentStatus paymentStatus,
+            String originatingSystemReference,
             Instant createdAt,
             Instant updatedAt,
             String debtorName,
@@ -89,6 +93,7 @@ public final class DirectDebitPayment extends Payment {
                 paymentAction,
                 PaymentMethod.DIRECT_DEBIT,
                 paymentStatus,
+                originatingSystemReference,
                 createdAt,
                 updatedAt
         );
@@ -138,6 +143,7 @@ public final class DirectDebitPayment extends Payment {
                 getIdInternal(),
                 getPaymentAction(),
                 getPaymentStatus(),
+                getOriginatingSystemReference(),
                 getCreatedAt(),
                 getUpdatedAt(),
 

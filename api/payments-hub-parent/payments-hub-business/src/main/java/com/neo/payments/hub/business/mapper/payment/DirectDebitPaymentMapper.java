@@ -2,10 +2,9 @@ package com.neo.payments.hub.business.mapper.payment;
 
 import com.neo.payments.hub.contract.payment.DirectDebitPaymentRequest;
 import com.neo.payments.hub.contract.payment.PaymentRequest;
-import com.neo.payments.hub.contract.payment.PaymentMethod;
+import com.neo.payments.hub.contract.payment.PaymentStatus;
 import com.neo.payments.hub.model.payment.DirectDebitPayment;
 import com.neo.payments.hub.model.payment.Payment;
-import com.neo.payments.hub.model.payment.PaymentStatus;
 
 import org.springframework.stereotype.Component;
 
@@ -38,6 +37,7 @@ public class DirectDebitPaymentMapper implements PaymentMapper {
                 directDebitRequest.idInternal(),
                 directDebitRequest.paymentAction(),
                 PaymentStatus.RECEIVED,
+                directDebitRequest.originatingSystemReference(),
                 now,
                 now,
                 directDebitRequest.debtorName(),

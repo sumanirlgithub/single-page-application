@@ -3,6 +3,7 @@ package com.neo.payments.hub.model.payment;
 
 import com.neo.payments.hub.contract.payment.PaymentAction;
 import com.neo.payments.hub.contract.payment.PaymentMethod;
+import com.neo.payments.hub.contract.payment.PaymentStatus;
 
 
 import java.math.BigDecimal;
@@ -18,6 +19,7 @@ public record PaymentRecord(
         PaymentAction paymentAction,
         PaymentMethod paymentMethod,
         PaymentStatus paymentStatus,
+        String originatingSystemReference,
         Instant createdAt,
         Instant updatedAt,
         Integer idInternal

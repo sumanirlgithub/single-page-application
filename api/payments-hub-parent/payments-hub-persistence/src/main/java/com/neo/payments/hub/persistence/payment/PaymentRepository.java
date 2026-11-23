@@ -1,0 +1,334 @@
+package com.neo.payments.hub.persistence.payment;
+
+import com.neo.payments.hub.contract.payment.PaymentAction;
+import com.neo.payments.hub.contract.payment.PaymentMethod;
+import com.neo.payments.hub.contract.payment.PaymentStatus;
+import com.neo.payments.hub.model.payment.CardPayment;
+import com.neo.payments.hub.model.payment.DirectDebitPayment;
+import com.neo.payments.hub.model.payment.Payment;
+import com.neo.payments.hub.model.payment.PaymentRecord;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.stereotype.Repository;
+
+import java.math.BigDecimal;
+import java.sql.Date;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Optional;
+
+@Repository
+public class PaymentRepository {
+
+    private final JdbcTemplate jdbcTemplate;
+
+    public PaymentRepository(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
+    }
+
+    private static final String FIND_BY_ORIGINATING_SYSTEM_REF_SQL = """
+        SELECT
+            PAYMENT_ID,
+            SUBMISSION_ID,
+            AMOUNT_REMIT,
+            CURRENCY,
+            PAYMENT_DATE,
+            ID_INTERNAL,
+            PAYMENT_ACTION,
+            PAYMENT_METHOD,
+            PAYMENT_STATUS,
+            TX_ORIGIN_SYSTEM_REF,
+            CREATED_AT,
+            UPDATED_AT
+        FROM PAYMENT
+        WHERE TX_ORIGIN_SYSTEM_REF = ?
+        LIMIT 1
+        """;
+
+    public void save(Payment payment) {
+
+        String sql = """
+            INSERT INTO PAYMENT (
+                PAYMENT_ID,
+                SUBMISSION_ID,
+                AMOUNT_REMIT,
+                CURRENCY,
+                PAYMENT_DATE,
+                PAYMENT_ACTION,
+                PAYMENT_METHOD,
+                PAYMENT_STATUS,
+                CREATED_AT,
+                UPDATED_AT,
+                ID_INTERNAL,
+                TX_ORIGIN_SYSTEM_REF
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """;
+
+        jdbcTemplate.update(
+                sql,
+                payment.getPaymentId(),
+                payment.getSubmissionId(),
+                payment.getAmountRemit(),
+                payment.getCurrency(),
+                payment.getPaymentDate(),
+                payment.getPaymentAction() == null
+                        ? null : payment.getPaymentAction().name(),
+                payment.getPaymentMethod().name(),
+                payment.getPaymentStatus().name(),
+                Timestamp.from(payment.getCreatedAt()),       // 9 CREATED_AT
+                Timestamp.from(payment.getUpdatedAt()),        // 10 UPDATED_AT
+                payment.getIdInternal(),                      // 11 ID_INTERNAL
+                payment.getOriginatingSystemReference()       // 12 TX_ORIGIN_SYSTEM_REF
+        );
+    }
+
+    public Optional<PaymentRecord> findByOriginatingSystemReference(
+            String originatingSystemReference) {
+
+        if (originatingSystemReference == null
+                || originatingSystemReference.isBlank()) {
+            return Optional.empty();
+        }
+
+        return jdbcTemplate.query(
+                FIND_BY_ORIGINATING_SYSTEM_REF_SQL,
+                paymentRecordRowMapper(),
+                originatingSystemReference
+        ).stream().findFirst();
+    }
+
+    public Optional<PaymentRecord> findRecordByPaymentId(String paymentId) {
+
+        String sql = """
+                SELECT
+                    PAYMENT_ID,
+                    SUBMISSION_ID,
+                    AMOUNT_REMIT,
+                    CURRENCY,
+                    PAYMENT_DATE,
+                    ID_INTERNAL,
+                    PAYMENT_ACTION,
+                    PAYMENT_METHOD,
+                    PAYMENT_STATUS,
+                    TX_ORIGIN_SYSTEM_REF,
+                    CREATED_AT,
+                    UPDATED_AT
+                FROM PAYMENT
+                WHERE PAYMENT_ID = ?
+                """;
+
+        return jdbcTemplate.query(
+                sql,
+                paymentRecordRowMapper(),
+                paymentId
+        ).stream().findFirst();
+    }
+
+    public int updateStatus(
+            String paymentId,
+            PaymentStatus currentStatus,
+            PaymentStatus requestedStatus) {
+
+        String sql = """
+                UPDATE PAYMENT
+                SET PAYMENT_STATUS = ?,
+                    UPDATED_AT = CURRENT_TIMESTAMP
+                WHERE PAYMENT_ID = ?
+                  AND PAYMENT_STATUS = ?
+                """;
+
+        return jdbcTemplate.update(
+                sql,
+                requestedStatus.name(),
+                paymentId,
+                currentStatus.name()
+        );
+    }
+
+    public Optional<Payment> findCompletePaymentByOriginatingSystemReference(
+            String originatingSystemReference) {
+
+        String sql = """
+            SELECT
+                p.PAYMENT_ID,
+                p.SUBMISSION_ID,
+                p.AMOUNT_REMIT,
+                p.CURRENCY,
+                p.PAYMENT_DATE,
+                p.PAYMENT_ACTION,
+                p.PAYMENT_METHOD,
+                p.PAYMENT_STATUS,
+                p.CREATED_AT,
+                p.UPDATED_AT,
+                p.ID_INTERNAL,
+                p.TX_ORIGIN_SYSTEM_REF,
+
+                dd.DEBTOR_NAME,
+                dd.DEBTOR_IBAN,
+                dd.DEBTOR_BIC,
+                dd.CREDITOR_NAME,
+                dd.CREDITOR_ID,
+                dd.CREDITOR_IBAN,
+                dd.CREDITOR_BIC,
+                dd.MANDATE_ID,
+                dd.ID_UMR,
+                dd.MANDATE_SIGNATURE_DATE,
+                dd.SEQUENCE_TYPE,
+
+                cp.CARD_TOKEN,
+                cp.MERCHANT_ID,
+                cp.AUTHORIZATION_REFERENCE
+
+            FROM PAYMENT p
+
+            LEFT JOIN DIRECT_DEBIT_PAYMENT dd
+                ON p.PAYMENT_ID = dd.PAYMENT_ID
+
+            LEFT JOIN CARD_PAYMENT cp
+                ON p.PAYMENT_ID = cp.PAYMENT_ID
+
+            WHERE p.TX_ORIGIN_SYSTEM_REF = ?
+
+            LIMIT 1
+            """;
+
+        return jdbcTemplate.query(
+                        sql,
+                        (rs, rowNum) -> {
+
+                            String paymentId = rs.getString("PAYMENT_ID");
+                            String submissionId = rs.getString("SUBMISSION_ID");
+
+                            BigDecimal amountRemit =
+                                    rs.getBigDecimal("AMOUNT_REMIT");
+
+                            String currency = rs.getString("CURRENCY");
+
+                            LocalDate paymentDate =
+                                    rs.getDate("PAYMENT_DATE").toLocalDate();
+
+                            PaymentAction paymentAction =
+                                    PaymentAction.valueOf(
+                                            rs.getString("PAYMENT_ACTION")
+                                    );
+
+                            PaymentMethod paymentMethod =
+                                    PaymentMethod.valueOf(
+                                            rs.getString("PAYMENT_METHOD")
+                                    );
+
+                            PaymentStatus paymentStatus =
+                                    PaymentStatus.valueOf(
+                                            rs.getString("PAYMENT_STATUS")
+                                    );
+
+                            Timestamp createdTimestamp =
+                                    rs.getTimestamp("CREATED_AT");
+
+                            Timestamp updatedTimestamp =
+                                    rs.getTimestamp("UPDATED_AT");
+
+                            Instant createdAt = createdTimestamp.toInstant();
+                            Instant updatedAt = updatedTimestamp.toInstant();
+
+                            Integer idInternal =
+                                    rs.getObject("ID_INTERNAL", Integer.class);
+
+                            String originSystemReference =
+                                    rs.getString("TX_ORIGIN_SYSTEM_REF");
+
+                            return switch (paymentMethod) {
+
+                                case DIRECT_DEBIT -> {
+
+                                    Date signatureDate =
+                                            rs.getDate("MANDATE_SIGNATURE_DATE");
+
+                                    yield new DirectDebitPayment(
+                                            paymentId,
+                                            submissionId,
+                                            amountRemit,
+                                            currency,
+                                            paymentDate,
+                                            idInternal,
+                                            paymentAction,
+                                            paymentStatus,
+                                            originSystemReference,
+                                            createdAt,
+                                            updatedAt,
+
+                                            rs.getString("DEBTOR_NAME"),
+                                            rs.getString("DEBTOR_IBAN"),
+                                            rs.getString("DEBTOR_BIC"),
+
+                                            rs.getString("CREDITOR_NAME"),
+                                            rs.getString("CREDITOR_ID"),
+                                            rs.getString("CREDITOR_IBAN"),
+                                            rs.getString("CREDITOR_BIC"),
+
+                                            rs.getString("MANDATE_ID"),
+                                            rs.getString("ID_UMR"),
+
+                                            signatureDate != null
+                                                    ? signatureDate.toLocalDate()
+                                                    : null,
+
+                                            rs.getString("SEQUENCE_TYPE")
+                                    );
+                                }
+
+                                case CARD -> new CardPayment(
+                                        paymentId,
+                                        submissionId,
+                                        amountRemit,
+                                        currency,
+                                        paymentDate,
+                                        idInternal,
+                                        paymentAction,
+                                        paymentStatus,
+                                        originSystemReference,
+                                        createdAt,
+                                        updatedAt,
+
+                                        rs.getString("CARD_TOKEN"),
+                                        rs.getString("MERCHANT_ID"),
+                                        rs.getString("AUTHORIZATION_REFERENCE")
+                                );
+                                case FLEXIBLE_DIRECT_DEBIT -> null;
+                            };
+                        },
+                        originatingSystemReference
+                )
+                .stream()
+                .findFirst();
+    }    
+
+    private RowMapper<PaymentRecord> paymentRecordRowMapper() {
+
+        return (rs, rowNum) -> new PaymentRecord(
+                rs.getString("PAYMENT_ID"),
+                rs.getString("SUBMISSION_ID"),
+                rs.getBigDecimal("AMOUNT_REMIT"),
+                rs.getString("CURRENCY"),
+                rs.getDate("PAYMENT_DATE").toLocalDate(),
+                rs.getString("PAYMENT_ACTION") == null
+                        ? null
+                        : PaymentAction.valueOf(
+                        rs.getString("PAYMENT_ACTION")
+                ),
+                PaymentMethod.valueOf(
+                        rs.getString("PAYMENT_METHOD")
+                ),
+                PaymentStatus.valueOf(
+                        rs.getString("PAYMENT_STATUS")
+                ),
+                rs.getString("TX_ORIGIN_SYSTEM_REF"),
+                rs.getTimestamp("CREATED_AT").toInstant(),
+                rs.getTimestamp("UPDATED_AT").toInstant(),
+                rs.getObject("ID_INTERNAL", Integer.class)
+        );
+    }
+}

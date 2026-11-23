@@ -2,7 +2,9 @@ package com.neo.payments.hub.model.payment;
 
 import com.neo.payments.hub.contract.payment.PaymentAction;
 import com.neo.payments.hub.contract.payment.PaymentMethod;
+import com.neo.payments.hub.contract.payment.PaymentStatus;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -24,6 +26,7 @@ public final class CardPayment extends Payment {
             Integer idInternal,
             PaymentAction paymentAction,
             PaymentStatus paymentStatus,
+            String originatingSystemReference,
             Instant createdAt,
             Instant updatedAt,
             String cardToken,
@@ -41,6 +44,7 @@ public final class CardPayment extends Payment {
                 paymentAction,
                 PaymentMethod.CARD,
                 paymentStatus,
+                originatingSystemReference,
                 createdAt,
                 updatedAt
         );
@@ -49,7 +53,6 @@ public final class CardPayment extends Payment {
         this.merchantId = requireValue(merchantId, "Merchant ID");
         this.authorizationReference = authorizationReference;
     }
-
 
     private static String requireValue(String value, String field) {
 

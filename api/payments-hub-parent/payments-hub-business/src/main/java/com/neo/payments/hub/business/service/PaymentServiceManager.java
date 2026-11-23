@@ -1,30 +1,28 @@
 package com.neo.payments.hub.business.service;
 
 import com.neo.payments.hub.contract.payment.PaymentMethod;
-import com.neo.payments.hub.model.payment.Payment;
+
+import lombok.RequiredArgsConstructor;
 
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 
 @Component
+@RequiredArgsConstructor
 public class PaymentServiceManager {
 
-    private final List<PaymentService> paymentMethodServices;
+    private final List<PaymentServiceDispatcher> paymentServices;
 
-    public PaymentServiceManager(List<PaymentService> paymentMethodServices) {
+    public PaymentServiceDispatcher getRelevantService(
+            PaymentMethod paymentMethod) {
 
-        this.paymentMethodServices = paymentMethodServices;
-    }
-
-    public PaymentService getService(PaymentMethod paymentMethod) {
-
-        return paymentMethodServices.stream()
+        return paymentServices.stream()
                 .filter(service -> service.isApplicable(paymentMethod))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "No payment service found for: "
-                                + paymentMethod.name()
+                        "No payment service found for payment method: "
+                                + paymentMethod
                 ));
     }
 }

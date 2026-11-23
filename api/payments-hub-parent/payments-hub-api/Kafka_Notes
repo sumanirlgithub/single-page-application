@@ -1,0 +1,25 @@
+2Start Kafka using Docker Desktop
+Step 1 — Start Docker Desktop
+
+Open Docker Desktop on Windows and wait until the Docker engine is running.
+
+Step 2 — Check whether your Kafka containers already exist
+
+Open PowerShell in IntelliJ's terminal or Windows PowerShell:
+
+docker ps -a
+
+Look for your existing Kafka containers, such as broker1, broker2, or kafka.
+
+- If you already have a Kafka Docker Compose configuration, go to that directory and start it with:
+
+docker compose up -d
+
+- If the containers already exist but are stopped, you can start an individual container with:
+
+docker start <container-name>
+
+Use the actual container name shown by docker ps -a. For your existing Confluent Kafka setup, I recommend reusing your current configuration rather than creating a second broker setup.
+
+Step 3 — Verify that Kafka is running
+docker ps

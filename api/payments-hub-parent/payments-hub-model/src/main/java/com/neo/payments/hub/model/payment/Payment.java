@@ -3,6 +3,7 @@ package com.neo.payments.hub.model.payment;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.neo.payments.hub.contract.payment.PaymentAction;
 import com.neo.payments.hub.contract.payment.PaymentMethod;
+import com.neo.payments.hub.contract.payment.PaymentStatus;
 import lombok.Getter;
 
 import java.math.BigDecimal;
@@ -13,6 +14,7 @@ import java.util.Objects;
 
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import lombok.NoArgsConstructor;
 
 @JsonTypeInfo(
         use = JsonTypeInfo.Id.NAME,
@@ -40,6 +42,7 @@ public abstract class Payment {
     private  final PaymentAction paymentAction;
     private final PaymentMethod paymentMethod;
     private final PaymentStatus paymentStatus;
+    private final String originatingSystemReference;
     private final Instant createdAt;
     private final Instant updatedAt;
 
@@ -56,9 +59,11 @@ public abstract class Payment {
             PaymentAction paymentAction,
             PaymentMethod paymentMethod,
             PaymentStatus paymentStatus,
+            String originatingSystemReference,
             Instant createdAt,
             Instant updatedAt
     ) {
+        this.originatingSystemReference = originatingSystemReference;
 
         if (paymentId == null || paymentId.isBlank()) {
             throw new IllegalArgumentException("Payment ID is required");
