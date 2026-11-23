@@ -2,6 +2,7 @@ package com.neo.payments.hub.business.service;
 
 import com.neo.payments.hub.model.payment.Payment;
 import com.neo.payments.hub.model.payment.PaymentRecord;
+import com.neo.payments.hub.model.wrapper.ApplicableWrapper;
 import com.neo.payments.hub.persistence.payment.PaymentRepository;
 import com.neo.payments.hub.persistence.strategy.PaymentPersistence;
 import com.neo.payments.hub.persistence.strategy.PaymentPersistenceStrategyManager;
@@ -29,7 +30,8 @@ public class PaymentQueryService {
                         "Payment not found: " + paymentId
                 ));
 
-        PaymentPersistence<?> persistenceStrategy = paymentPersistenceStrategyManager.getStrategy(paymentRecord.paymentMethod());
+        PaymentPersistence<?> persistenceStrategy = paymentPersistenceStrategyManager.getTypedPersistence(
+                new ApplicableWrapper(paymentRecord.paymentMethod(), "REVENUE"));
         return persistenceStrategy.findPaymentDetails(paymentRecord);
     }
 }

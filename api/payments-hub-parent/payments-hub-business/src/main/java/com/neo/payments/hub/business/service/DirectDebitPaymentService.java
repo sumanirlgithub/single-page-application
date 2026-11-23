@@ -11,6 +11,7 @@ import com.neo.payments.hub.model.payment.PaymentDocument;
 import com.neo.payments.hub.model.payment.PaymentProcessingResult;
 import com.neo.payments.hub.model.web.Environment;
 import com.neo.payments.hub.model.submission.BankSubmissionOutboxEvent;
+import com.neo.payments.hub.model.wrapper.ApplicableWrapper;
 import com.neo.payments.hub.persistence.payment.PaymentDocumentRepository;
 import com.neo.payments.hub.persistence.payment.PaymentRepository;
 import com.neo.payments.hub.persistence.strategy.PaymentPersistence;
@@ -152,12 +153,10 @@ public class DirectDebitPaymentService extends AbstractPaymentWorkflow<DirectDeb
 
     private void saveDirectDebitDetails(DirectDebitPayment payment) {
 
-        PaymentPersistence<?> persistenceStrategy =
-                paymentPersistenceStrategyManager.getStrategy(
-                        payment.getPaymentMethod()
-                );
-
-        persistenceStrategy.savePayment(payment);
+        PaymentPersistence<Payment> persistenceStrategy =
+                paymentPersistenceStrategyManager.getTypedPersistence(new ApplicableWrapper(payment.getPaymentMethod(), "REVENUE"));
+        //persistenceStrategy.savePayment(payment);
+        persistenceStrategy.save(payment);
     }
 
     private void savePaymentDocument(

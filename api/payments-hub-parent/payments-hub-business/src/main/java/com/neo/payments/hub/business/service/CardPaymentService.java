@@ -6,6 +6,7 @@ import com.neo.payments.hub.model.payment.CardPayment;
 import com.neo.payments.hub.model.payment.Payment;
 import com.neo.payments.hub.model.payment.PaymentProcessingResult;
 import com.neo.payments.hub.model.web.Environment;
+import com.neo.payments.hub.model.wrapper.ApplicableWrapper;
 import com.neo.payments.hub.persistence.payment.PaymentRepository;
 import com.neo.payments.hub.persistence.strategy.PaymentPersistence;
 import com.neo.payments.hub.persistence.strategy.PaymentPersistenceStrategyManager;
@@ -78,22 +79,8 @@ public class CardPaymentService extends AbstractPaymentWorkflow<CardPayment> {
 
     private void saveCardDetails(CardPayment payment) {
 
-        PaymentPersistence<?> persistenceStrategy =
-                paymentPersistenceStrategyManager.getStrategy(
-                        payment.getPaymentMethod()
-                );
-
-        if (!CardPayment.class.equals(persistenceStrategy.getPaymentType())) {
-            throw new IllegalStateException(
-                    "Incorrect persistence strategy for payment method: "
-                            + payment.getPaymentMethod()
-            );
-        }
-
-        @SuppressWarnings("unchecked")
-        PaymentPersistence<CardPayment> cardPersistence =
-                (PaymentPersistence<CardPayment>) persistenceStrategy;
-
-        cardPersistence.save(payment);
+        PaymentPersistence<Payment> persistenceStrategy =
+                paymentPersistenceStrategyManager.getTypedPersistence(new ApplicableWrapper(payment.getPaymentMethod(), "REVENUE"));
+        persistenceStrategy.save(payment);
     }
 }
