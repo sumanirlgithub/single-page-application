@@ -1,5 +1,21 @@
 maven VM option
--Dspring.profiles.active=dev -Djavax.net.ssl.trustStore=C:/projects/ssl_certificate/truststore.payment.dev.jks
+-Dspring.profiles.active=dev
+
+******************************************************************************
+API Gateway acts as a single entrypoint for the client application, and it maps the request to internal microservices endpoints.
+Cross-cutting Concerns:
+API Gateway provides cross-cutting concerns such as SSL/TLS handshake, authentication, authorization, rate limiting, logging, monitoring,
+load balancing, and circuit breaker. implementing all these cross-cutting concerns for very microservice is not a good solution.
+
+Roles in SSL/TLS:
+Keystore = “Who I am” → contains the server’s private key + certificate
+Required at API Gateway because it’s the TLS server
+Spring Boot reads this from application.yml (server.ssl.key-store etc.)
+Truststore = “Who I trust” → contains CA certificates for verifying others
+Only needed if:
+You do mTLS (Gateway verifies client certs)
+Gateway makes outbound HTTPS requests to servers with self-signed certs
+********************************************************************************
 
 # actuator url:
 http://localhost:9001/actuator
@@ -39,10 +55,10 @@ API Gateway GET endpoint for hello-world-service:
 http://localhost:8081/api-gateway/api/hello-world-service/v1/hello-world
 
 API Gateway GET endpoint for fetching order (order-service):
-http://localhost:8081/api-gateway/api/v1/orders?order-id=4028800f9b441eee019b441fde9e0003
+https://localhost:8443/api-gateway/api/v1/orders?order-id=4028800f9b993a15019b995045b70003
 
 API Gateway POST endpoint for creating order (order-service):
-http://localhost:8081/api-gateway/api/v1/orders
+https://localhost:8443/api-gateway/api/v1/orders
 
 
 API Gateway GET endpoint for payment-service:
