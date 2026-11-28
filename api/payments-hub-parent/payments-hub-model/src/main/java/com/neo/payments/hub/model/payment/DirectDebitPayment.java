@@ -6,8 +6,6 @@ import com.neo.payments.hub.contract.payment.PaymentMethod;
 import com.neo.payments.hub.contract.payment.PaymentStatus;
 import com.neo.payments.hub.model.bankaccount.BankAccount;
 import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.RequiredArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.Instant;

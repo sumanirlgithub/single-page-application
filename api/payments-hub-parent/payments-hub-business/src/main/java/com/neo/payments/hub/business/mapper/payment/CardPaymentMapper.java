@@ -1,9 +1,7 @@
 package com.neo.payments.hub.business.mapper.payment;
 
-import com.neo.payments.hub.contract.payment.CardPaymentRequest;
-import com.neo.payments.hub.contract.payment.PaymentMethod;
-import com.neo.payments.hub.contract.payment.PaymentRequest;
-import com.neo.payments.hub.model.payment.CardPayment;
+import com.neo.payments.hub.contract.payment.CardPaymentDTO;
+import com.neo.payments.hub.contract.payment.PaymentDTO;
 import com.neo.payments.hub.model.payment.Payment;
 
 import org.springframework.stereotype.Component;
@@ -14,20 +12,17 @@ import java.time.Instant;
 public class CardPaymentMapper implements PaymentMapper {
 
     @Override
-    public boolean isApplicable(PaymentRequest request) {
-        return request instanceof CardPaymentRequest;
+    public boolean isApplicable(PaymentDTO paymentDTO) {
+        return paymentDTO instanceof CardPaymentDTO;
     }
 
     @Override
-    public Payment toDomain(
-            PaymentRequest request,
-            String paymentId,
-            String submissionId,
-            Instant now) {
-
-        CardPaymentRequest cardRequest = (CardPaymentRequest) request;
+    public Payment toDomain(PaymentDTO paymentDTO, String paymentId, Instant now) {
+        CardPaymentDTO cardPaymentDTO = (CardPaymentDTO) paymentDTO;
 
         // Map CardPaymentRequest to CardPayment
         return null;
+
     }
+
 }

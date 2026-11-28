@@ -1,7 +1,7 @@
 package com.neo.payments.hub.business.mapper.payment;
 
-import com.neo.payments.hub.contract.payment.DirectDebitPaymentRequest;
-import com.neo.payments.hub.contract.payment.PaymentRequest;
+import com.neo.payments.hub.contract.payment.DirectDebitPaymentDTO;
+import com.neo.payments.hub.contract.payment.PaymentDTO;
 import com.neo.payments.hub.contract.payment.PaymentStatus;
 import com.neo.payments.hub.model.payment.DirectDebitPayment;
 import com.neo.payments.hub.model.payment.Payment;
@@ -9,48 +9,50 @@ import com.neo.payments.hub.model.payment.Payment;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
+import java.util.UUID;
 
 @Component
 public class DirectDebitPaymentMapper implements PaymentMapper {
 
     @Override
-    public boolean isApplicable(PaymentRequest request) {
-        return request instanceof DirectDebitPaymentRequest;
+    public boolean isApplicable(PaymentDTO paymentDTO) {
+        return paymentDTO instanceof DirectDebitPaymentDTO;
     }
 
     @Override
     public Payment toDomain(
-            PaymentRequest request,
+            PaymentDTO paymentDTO,
             String paymentId,
-            String submissionId,
             Instant now) {
 
-        DirectDebitPaymentRequest directDebitRequest =
-                (DirectDebitPaymentRequest) request;
+        DirectDebitPaymentDTO directDebitPaymentDTO =
+                (DirectDebitPaymentDTO) paymentDTO;
+
+        String submissionId = UUID.randomUUID().toString().replace("-", "");
 
         return new DirectDebitPayment(
                 paymentId,
                 submissionId,
-                directDebitRequest.amountRemit(),
-                directDebitRequest.currency(),
-                directDebitRequest.paymentDate(),
-                directDebitRequest.idInternal(),
-                directDebitRequest.paymentAction(),
+                directDebitPaymentDTO.getAmountRemit(),
+                directDebitPaymentDTO.getCurrency(),
+                directDebitPaymentDTO.getPaymentDate(),
+                directDebitPaymentDTO.getIdInternal(),
+                directDebitPaymentDTO.getPaymentAction(),
                 PaymentStatus.RECEIVED,
-                directDebitRequest.originatingSystemReference(),
+                directDebitPaymentDTO.getOriginatingSystemReference(),
                 now,
                 now,
-                directDebitRequest.debtorName(),
-                directDebitRequest.debtorIban(),
-                directDebitRequest.debtorBic(),
-                directDebitRequest.creditorName(),
-                directDebitRequest.creditorId(),
-                directDebitRequest.creditorIban(),
-                directDebitRequest.creditorBic(),
-                directDebitRequest.mandateId(),
-                directDebitRequest.idUmr(),
-                directDebitRequest.mandateSignatureDate(),
-                directDebitRequest.sequenceType()
+                directDebitPaymentDTO.getDebtorName(),
+                directDebitPaymentDTO.getDebtorIban(),
+                directDebitPaymentDTO.getDebtorBic(),
+                directDebitPaymentDTO.getCreditorName(),
+                directDebitPaymentDTO.getCreditorId(),
+                directDebitPaymentDTO.getCreditorIban(),
+                directDebitPaymentDTO.getCreditorBic(),
+                directDebitPaymentDTO.getMandateId(),
+                directDebitPaymentDTO.getIdUmr(),
+                directDebitPaymentDTO.getMandateSignatureDate(),
+                directDebitPaymentDTO.getSequenceType()
         );
     }
 }

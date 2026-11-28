@@ -6,7 +6,7 @@ import com.neo.payments.hub.business.service.*;
 import com.neo.payments.hub.contract.idempotency.IdempotentOperation;
 import com.neo.payments.hub.contract.payment.BulkPaymentStatusUpdateRequest;
 import com.neo.payments.hub.contract.payment.BulkPaymentStatusUpdateResponse;
-import com.neo.payments.hub.contract.payment.PaymentRequest;
+import com.neo.payments.hub.contract.payment.PaymentDTO;
 import com.neo.payments.hub.contract.payment.PaymentResponse;
 import com.neo.payments.hub.model.idempotency.IdempotencyOutcome;
 import com.neo.payments.hub.model.payment.Payment;
@@ -40,7 +40,7 @@ public class PaymentController {
 
     @PostMapping("/submit")
     public ResponseEntity<PaymentResponse> createPayment(
-            @Valid @RequestBody PaymentRequest request,
+            @Valid @RequestBody PaymentDTO paymentDTO,
             @RequestHeader(value = CLIENT_ID_HEADER, required = false) String clientId,
             @RequestHeader(value = IDEMPOTENCY_KEY_HEADER, required = false) String idempotencyKey,
             Authentication authentication
@@ -48,18 +48,14 @@ public class PaymentController {
 
         String idempotencyClientId = authentication.getName() + ":" + clientId;
 
-        Object requestAsReceived = objectMapper.valueToTree(request);
+        Object requestAsReceived = objectMapper.valueToTree(paymentDTO);
 
         IdempotencyOutcome<Payment> idempotencyOutcome = idempotentExecutor.execute(
                 idempotencyClientId,
                 idempotencyKey,
                 IdempotentOperation.CREATE_PAYMENT_INSTRUCTION,
                 requestAsReceived,
-                () -> paymentWorkflowService.createPayment(
-                        request,
-                        request.paymentMethod(),
-                        request.submissionId()
-                ),
+                () -> paymentWorkflowService.createPayment(paymentDTO),
                 Payment::getPaymentId,
                 paymentId -> load(paymentQueryService, paymentId)
 

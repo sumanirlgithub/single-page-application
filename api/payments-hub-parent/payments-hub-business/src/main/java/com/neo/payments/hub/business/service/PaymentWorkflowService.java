@@ -2,8 +2,8 @@ package com.neo.payments.hub.business.service;
 
 import com.neo.payments.hub.business.mapper.payment.PaymentMapper;
 import com.neo.payments.hub.business.mapper.payment.PaymentMapperRegistry;
+import com.neo.payments.hub.contract.payment.PaymentDTO;
 import com.neo.payments.hub.contract.payment.PaymentMethod;
-import com.neo.payments.hub.contract.payment.PaymentRequest;
 import com.neo.payments.hub.model.payment.Payment;
 import com.neo.payments.hub.model.web.Environment;
 
@@ -24,31 +24,21 @@ public class PaymentWorkflowService {
     private final PaymentMapperRegistry paymentMapperRegistry;
 
     @Transactional(rollbackFor = Exception.class)
-    public Payment createPayment(
-            PaymentRequest request,
-            PaymentMethod paymentMethod,
-            String submissionId) {
+    public Payment createPayment(PaymentDTO paymentDTO) {
 
-        Objects.requireNonNull(request, "Payment request is required");
-        Objects.requireNonNull(paymentMethod, "Payment method is required");
-        Objects.requireNonNull(submissionId, "Submission ID is required");
+        Objects.requireNonNull(paymentDTO, "Payment request is required");
+        Objects.requireNonNull(paymentDTO.getPaymentMethod(), "Payment method is required");
 
-        if (request.paymentMethod() != paymentMethod) {
-            throw new IllegalArgumentException(
-                    "Payment method does not match the payment request"
-            );
-        }
 
         String paymentId = generatePaymentId();
         Instant now = Instant.now();
 
         PaymentMapper mapper =
-                paymentMapperRegistry.getMapper(request);
+                paymentMapperRegistry.getMapper(paymentDTO);
 
         Payment payment = mapper.toDomain(
-                request,
+                paymentDTO,
                 paymentId,
-                submissionId,
                 now
         );
 
