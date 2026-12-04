@@ -3,6 +3,8 @@ package com.neo.payments.hub.business.service;
 import com.neo.payments.hub.business.processor.PaymentProcessorManager;
 import com.neo.payments.hub.business.strategy.bankaccount.BankAccountLookupManager;
 import com.neo.payments.hub.business.strategy.bankaccount.BankAccountLookupStrategy;
+import com.neo.payments.hub.contract.enums.ErrorMessages;
+import com.neo.payments.hub.contract.exception.PaymentsHubServiceException;
 import com.neo.payments.hub.contract.payment.PaymentMethod;
 import com.neo.payments.hub.model.bankaccount.BankAccount;
 import com.neo.payments.hub.model.payment.DirectDebitPayment;
@@ -110,7 +112,6 @@ public class DirectDebitPaymentService extends AbstractPaymentWorkflow<DirectDeb
                 payment.getPaymentId(),
                 payment.getOriginatingSystemReference()
         );
-
         return resolveExistingPaymentUsingJoinQuery(payment);
     }
 

@@ -3,6 +3,7 @@ package com.neo.payments.hub.persistence.payment;
 import com.neo.payments.hub.contract.payment.PaymentAction;
 import com.neo.payments.hub.contract.payment.PaymentMethod;
 import com.neo.payments.hub.contract.payment.PaymentStatus;
+import com.neo.payments.hub.contract.payment.SequenceType;
 import com.neo.payments.hub.model.payment.CardPayment;
 import com.neo.payments.hub.model.payment.DirectDebitPayment;
 import com.neo.payments.hub.model.payment.Payment;
@@ -173,7 +174,6 @@ public class PaymentRepository {
                 dd.CREDITOR_ID,
                 dd.CREDITOR_IBAN,
                 dd.CREDITOR_BIC,
-                dd.MANDATE_ID,
                 dd.ID_UMR,
                 dd.MANDATE_SIGNATURE_DATE,
                 dd.SEQUENCE_TYPE,
@@ -269,14 +269,9 @@ public class PaymentRepository {
                                             rs.getString("CREDITOR_IBAN"),
                                             rs.getString("CREDITOR_BIC"),
 
-                                            rs.getString("MANDATE_ID"),
                                             rs.getString("ID_UMR"),
 
-                                            signatureDate != null
-                                                    ? signatureDate.toLocalDate()
-                                                    : null,
-
-                                            rs.getString("SEQUENCE_TYPE")
+                                            SequenceType.valueOf(rs.getString("SEQUENCE_TYPE"))
                                     );
                                 }
 

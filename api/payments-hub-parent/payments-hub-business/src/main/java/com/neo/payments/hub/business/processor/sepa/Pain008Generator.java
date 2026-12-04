@@ -137,7 +137,7 @@ public class Pain008Generator {
         addText(document, localInstrument, "Cd", scheme);
 
         addText(document, paymentTypeInfo, "SeqTp",
-                normalizeSequenceType(payment.getSequenceType()));
+                normalizeSequenceType(String.valueOf(payment.getSequenceType())));
 
         // Requested collection date
         addText(document, paymentInfo, "ReqdColltnDt",
@@ -211,8 +211,8 @@ public class Pain008Generator {
         addText(document, mandateInfo, "MndtId",
                 payment.getIdUmr());
 
-        addText(document, mandateInfo, "DtOfSgntr",
-                payment.getMandateSignatureDate().toString());
+        //addText(document, mandateInfo, "DtOfSgntr",
+        //        payment.getMandateSignatureDate().toString());
 
         addText(document, mandateInfo, "AmdmntInd", "false");
 
@@ -381,14 +381,14 @@ public class Pain008Generator {
         requireText(payment.getCreditorId(), "Creditor identifier");
         requireText(payment.getCreditorIban(), "Creditor IBAN");
         requireText(payment.getIdUmr(), "Mandate reference");
-        requireText(payment.getSequenceType(), "Sequence type");
+        requireText(String.valueOf(payment.getSequenceType()), "Sequence type");
 
         Objects.requireNonNull(
                 payment.getPaymentDate(), "Payment date is required");
 
-        Objects.requireNonNull(
-                payment.getMandateSignatureDate(),
-                "Mandate signature date is required");
+//        Objects.requireNonNull(
+//                payment.getMandateSignatureDate(),
+//                "Mandate signature date is required");
 
         BigDecimal amount = Objects.requireNonNull(
                 payment.getAmountRemit(), "Payment amount is required");

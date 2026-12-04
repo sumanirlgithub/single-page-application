@@ -9,4 +9,6 @@ public interface PaymentResponseMapper {
     boolean isApplicable(PaymentMethod paymentMethod);
 
     PaymentResponse toResponse(Payment payment);
+
+    void mapCommonProperties(Payment payment, PaymentResponse response);
 }

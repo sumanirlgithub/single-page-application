@@ -1,6 +1,7 @@
 package com.neo.payments.hub.persistence.strategy;
 
 import com.neo.payments.hub.contract.payment.PaymentMethod;
+import com.neo.payments.hub.contract.payment.SequenceType;
 import com.neo.payments.hub.model.payment.DirectDebitPayment;
 import com.neo.payments.hub.model.payment.PaymentRecord;
 
@@ -46,12 +47,10 @@ public class DirectDebitPaymentPersistence
                     CREDITOR_ID,
                     CREDITOR_IBAN,
                     CREDITOR_BIC,
-                    MANDATE_ID,
                     ID_UMR,
-                    MANDATE_SIGNATURE_DATE,
                     SEQUENCE_TYPE
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?,  ?)
                 """;
 
         jdbcTemplate.update(
@@ -64,10 +63,8 @@ public class DirectDebitPaymentPersistence
                 payment.getCreditorId(),
                 payment.getCreditorIban(),
                 payment.getCreditorBic(),
-                payment.getMandateId(),
                 payment.getIdUmr(),
-                payment.getMandateSignatureDate(),
-                payment.getSequenceType()
+                payment.getSequenceType().name()
         );
     }
 
@@ -83,9 +80,7 @@ public class DirectDebitPaymentPersistence
                     CREDITOR_ID,
                     CREDITOR_IBAN,
                     CREDITOR_BIC,
-                    MANDATE_ID,
                     ID_UMR,
-                    MANDATE_SIGNATURE_DATE,
                     SEQUENCE_TYPE
                 FROM DIRECT_DEBIT_PAYMENT
                 WHERE PAYMENT_ID = ?
@@ -115,11 +110,11 @@ public class DirectDebitPaymentPersistence
                         rs.getString("CREDITOR_IBAN"),
                         rs.getString("CREDITOR_BIC"),
 
-                        rs.getString("MANDATE_ID"),
+
                         rs.getString("ID_UMR"),
 
-                        rs.getDate("MANDATE_SIGNATURE_DATE").toLocalDate(),
-                        rs.getString("SEQUENCE_TYPE")
+
+                        SequenceType.valueOf(rs.getString("SEQUENCE_TYPE"))
                 ),
                 record.paymentId()
         );

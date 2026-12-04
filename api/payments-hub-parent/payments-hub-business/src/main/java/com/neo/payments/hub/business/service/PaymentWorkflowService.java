@@ -3,7 +3,6 @@ package com.neo.payments.hub.business.service;
 import com.neo.payments.hub.business.mapper.payment.PaymentMapper;
 import com.neo.payments.hub.business.mapper.payment.PaymentMapperRegistry;
 import com.neo.payments.hub.contract.payment.PaymentDTO;
-import com.neo.payments.hub.contract.payment.PaymentMethod;
 import com.neo.payments.hub.model.payment.Payment;
 import com.neo.payments.hub.model.web.Environment;
 

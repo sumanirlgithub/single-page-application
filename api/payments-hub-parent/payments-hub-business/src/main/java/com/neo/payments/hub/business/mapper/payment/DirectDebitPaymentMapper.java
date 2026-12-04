@@ -49,9 +49,7 @@ public class DirectDebitPaymentMapper implements PaymentMapper {
                 directDebitPaymentDTO.getCreditorId(),
                 directDebitPaymentDTO.getCreditorIban(),
                 directDebitPaymentDTO.getCreditorBic(),
-                directDebitPaymentDTO.getMandateId(),
                 directDebitPaymentDTO.getIdUmr(),
-                directDebitPaymentDTO.getMandateSignatureDate(),
                 directDebitPaymentDTO.getSequenceType()
         );
     }

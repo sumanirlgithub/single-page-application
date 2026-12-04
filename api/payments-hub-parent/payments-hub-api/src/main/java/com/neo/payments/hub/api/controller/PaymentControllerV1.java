@@ -34,11 +34,9 @@ public class PaymentControllerV1 {
             @Valid @RequestBody PaymentDTO paymentDTO,
             @RequestHeader(value = CLIENT_ID_HEADER, required = false) String clientId,
             @RequestHeader(value = IDEMPOTENCY_KEY_HEADER, required = false) String idempotencyKey,
-            Authentication authentication
-            ) {
+            Authentication authentication) {
 
         Payment payment = paymentWorkflowService.createPayment(paymentDTO);
-
 
         log.info("Payment Created Successfully");
         PaymentResponse response = paymentResponseMappingService.toResponse(payment);

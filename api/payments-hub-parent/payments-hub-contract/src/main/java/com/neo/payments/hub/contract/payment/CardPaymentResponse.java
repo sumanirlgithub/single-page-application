@@ -1,38 +1,16 @@
+
 package com.neo.payments.hub.contract.payment;
 
-import java.math.BigDecimal;
-import java.time.Instant;
-import java.time.LocalDate;
+import lombok.Getter;
+import lombok.Setter;
 
-public record CardPaymentResponse(
+@Getter
+@Setter
+public class CardPaymentResponse extends PaymentResponse {
 
-        Integer idInternal,
+    private String cardToken;
 
-        String paymentId,
+    private String merchantId;
 
-        String submissionId,
-
-        BigDecimal amountRemit,
-
-        String currency,
-
-        LocalDate paymentDate,
-
-        PaymentAction paymentAction,
-
-        PaymentMethod paymentMethod,
-
-        PaymentStatus paymentStatus,
-
-        String cardToken,
-
-        String merchantId,
-
-        String authorizationReference,
-
-        Instant createdAt,
-
-        Instant updatedAt
-
-) implements PaymentResponse {
+    private String authorizationReference;
 }

@@ -2,6 +2,8 @@ package com.neo.payments.hub.business.service;
 
 import com.neo.payments.hub.business.processor.PaymentProcessor;
 import com.neo.payments.hub.business.processor.PaymentProcessorManager;
+import com.neo.payments.hub.contract.enums.ErrorMessages;
+import com.neo.payments.hub.contract.exception.PaymentsHubServiceException;
 import com.neo.payments.hub.model.payment.Payment;
 import com.neo.payments.hub.model.payment.PaymentProcessingResult;
 import com.neo.payments.hub.model.web.Environment;
@@ -72,11 +74,13 @@ public abstract class AbstractPaymentWorkflow<T extends Payment>
                 findExistingPayment(preparedPayment);
 
         if (existingPayment.isPresent()) {
-            log.info(
+            log.warn(
                     "Payment already exists. paymentId={}",
                     existingPayment.get().getPaymentId()
             );
 
+            /* either you can throw an exception or replay existing record */
+            //throw new PaymentsHubServiceException(ErrorMessages.DUPLICATE_PAYMENT_SUBMISSION.getErrorCode(), ErrorMessages.DUPLICATE_PAYMENT_SUBMISSION.getErrorDesc());
             return existingPayment.get();
         }
 

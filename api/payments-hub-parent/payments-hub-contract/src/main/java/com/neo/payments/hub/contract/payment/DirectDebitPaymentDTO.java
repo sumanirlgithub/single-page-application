@@ -31,10 +31,8 @@ public class DirectDebitPaymentDTO extends PaymentDTO {
 
     private String creditorBic;
 
-    private String mandateId;
-
     private LocalDate mandateSignatureDate;
 
-    private String sequenceType;
+    private SequenceType sequenceType;
 
 }

@@ -1,31 +1,58 @@
 package com.neo.payments.hub.contract.payment;
 
-import com.fasterxml.jackson.annotation.JsonSubTypes;
-import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
+import lombok.Getter;
+import lombok.Setter;
 
-@JsonTypeInfo(
-        use = JsonTypeInfo.Id.NAME,
-        include = JsonTypeInfo.As.PROPERTY,
-        property = "paymentMethod",
-        visible = true
-)
-@JsonSubTypes({
-        @JsonSubTypes.Type(
-                value = DirectDebitPaymentResponse.class,
-                name = "DIRECT_DEBIT"
-        ),
-        @JsonSubTypes.Type(
-                value = CardPaymentResponse.class,
-                name = "CARD"
-        )
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+
+@JsonPropertyOrder({
+        "paymentId",
+        "submissionId",
+        "originatingSystemReference",
+        "idUmr",
+        "amountRemit",
+        "currency",
+        "paymentDate",
+        "paymentAction",
+        "paymentMethod",
+        "paymentStatus",
+        "sequenceType",
+        "debtorName",
+        "debtorIban",
+        "debtorBic",
+        "creditorName",
+        "creditorId",
+        "creditorIban",
+        "creditorBic",
+        "createdAt",
+        "updatedAt"
 })
-public interface PaymentResponse {
+@Getter
+@Setter
+public abstract class PaymentResponse {
 
-    String paymentId();
+    private String originatingSystemReference;
 
-    String submissionId();
+    private String paymentId;
 
-    PaymentMethod paymentMethod();
+    private String submissionId;
 
-    PaymentStatus paymentStatus();
+    private BigDecimal amountRemit;
+
+    private String currency;
+
+    private LocalDate paymentDate;
+
+    private PaymentAction paymentAction;
+
+    private PaymentMethod paymentMethod;
+
+    private PaymentStatus paymentStatus;
+
+    private Instant createdAt;
+
+    private Instant updatedAt;
 }

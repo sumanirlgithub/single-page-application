@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.neo.payments.hub.contract.payment.PaymentAction;
 import com.neo.payments.hub.contract.payment.PaymentMethod;
 import com.neo.payments.hub.contract.payment.PaymentStatus;
+import com.neo.payments.hub.contract.payment.SequenceType;
 import com.neo.payments.hub.model.bankaccount.BankAccount;
 import lombok.Getter;
 
@@ -16,7 +17,6 @@ import java.util.Objects;
         "idInternal",
         "paymentId",
         "idUmr",
-        "mandateId",
         "submissionId",
         "paymentMethod",
         "amountRemit",
@@ -51,10 +51,8 @@ public final class DirectDebitPayment extends Payment {
     private final String creditorBic;
 
     // Mandate information
-    private final String mandateId;
     private final String idUmr;
-    private final LocalDate mandateSignatureDate;
-    private final String sequenceType;
+    private final SequenceType sequenceType;
 
     public DirectDebitPayment(
             String paymentId,
@@ -75,10 +73,8 @@ public final class DirectDebitPayment extends Payment {
             String creditorId,
             String creditorIban,
             String creditorBic,
-            String mandateId,
             String idUmr,
-            LocalDate mandateSignatureDate,
-            String sequenceType
+            SequenceType sequenceType
     ) {
 
         super(
@@ -105,15 +101,9 @@ public final class DirectDebitPayment extends Payment {
         this.creditorIban = requireValue(creditorIban, "Creditor IBAN");
         this.creditorBic = creditorBic;
 
-        this.mandateId = requireValue(mandateId, "Mandate ID");
+
         this.idUmr = requireValue(idUmr, "Mandate reference");
-
-        this.mandateSignatureDate = Objects.requireNonNull(
-                mandateSignatureDate,
-                "Mandate signature date is required"
-        );
-
-        this.sequenceType = requireValue(sequenceType, "Sequence type");
+        this.sequenceType = sequenceType;
     }
 
     private static String requireValue(String value, String field) {
@@ -155,11 +145,7 @@ public final class DirectDebitPayment extends Payment {
                 creditorId,
                 creditorIban,
                 creditorBic,
-
-                // Keep mandate details unchanged
-                mandateId,
                 idUmr,
-                mandateSignatureDate,
                 sequenceType
         );
     }

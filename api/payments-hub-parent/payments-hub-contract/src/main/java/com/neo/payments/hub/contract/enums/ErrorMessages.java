@@ -7,7 +7,11 @@ import lombok.Getter;
  */
 @Getter
 public enum ErrorMessages {
-    UNKNOWN_ERROR("unknown.error", "Unknown error while processing the request. Please contact support team");
+
+    NO_RECORDS_FOUND("no.records.found", "No Records found"),
+    UNKNOWN_ERROR("unknown.error", "Unknown error while processing the request. Please contact support team"),
+    DUPLICATE_MANDATE_SUBMISSION("duplicate.mandate.exist", "Direct Debit mandate already created with the same originatingSystemReference"),
+    DUPLICATE_PAYMENT_SUBMISSION("duplicate.payment.exist", "Payment already created with the same originatingSystemReference");
 
     private final String errorCode;
     private final String errorDesc;

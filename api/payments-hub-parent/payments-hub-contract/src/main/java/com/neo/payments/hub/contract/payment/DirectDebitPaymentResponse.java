@@ -1,56 +1,30 @@
+
 package com.neo.payments.hub.contract.payment;
 
-import java.math.BigDecimal;
-import java.time.Instant;
+import lombok.Getter;
+import lombok.Setter;
+
 import java.time.LocalDate;
 
-public record DirectDebitPaymentResponse(
+@Getter
+@Setter
+public class DirectDebitPaymentResponse extends PaymentResponse {
 
-        String originatingSystemReference,
+    private String idUmr;
 
-        Integer idInternal,
+    private String debtorName;
 
-        String paymentId,
+    private String debtorIban;
 
-        String submissionId,
+    private String debtorBic;
 
-        BigDecimal amountRemit,
+    private String creditorName;
 
-        String currency,
+    private String creditorId;
 
-        LocalDate paymentDate,
+    private String creditorIban;
 
-        PaymentAction paymentAction,
+    private String creditorBic;
 
-        PaymentMethod paymentMethod,
-
-        PaymentStatus paymentStatus,
-
-        String debtorName,
-
-        String debtorIban,
-
-        String debtorBic,
-
-        String creditorName,
-
-        String creditorId,
-
-        String creditorIban,
-
-        String creditorBic,
-
-        String mandateId,
-
-        String idUmr,
-
-        LocalDate mandateSignatureDate,
-
-        String sequenceType,
-
-        Instant createdAt,
-
-        Instant updatedAt
-
-) implements PaymentResponse {
+    private SequenceType sequenceType;
 }
