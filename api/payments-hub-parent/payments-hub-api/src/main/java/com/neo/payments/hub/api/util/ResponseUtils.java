@@ -13,6 +13,9 @@ public class ResponseUtils {
         response.setMessage(message);
         response.setData(data);
         response.setDateTime(LocalDateTime.now());
+        response.setErrorCode(null);
+        response.setErrorDesc(null);
+        response.setErrorDescMap(null);
         return response;
     }
 

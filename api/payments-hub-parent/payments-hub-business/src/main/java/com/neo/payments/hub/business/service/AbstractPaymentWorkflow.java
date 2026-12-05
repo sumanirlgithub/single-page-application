@@ -80,8 +80,8 @@ public abstract class AbstractPaymentWorkflow<T extends Payment>
             );
 
             /* either you can throw an exception or replay existing record */
-            //throw new PaymentsHubServiceException(ErrorMessages.DUPLICATE_PAYMENT_SUBMISSION.getErrorCode(), ErrorMessages.DUPLICATE_PAYMENT_SUBMISSION.getErrorDesc());
-            return existingPayment.get();
+            throw new PaymentsHubServiceException(ErrorMessages.DUPLICATE_PAYMENT_SUBMISSION.getErrorCode(), ErrorMessages.DUPLICATE_PAYMENT_SUBMISSION.getErrorDesc());
+            //return existingPayment.get();
         }
 
         PaymentProcessor processor =
@@ -92,7 +92,7 @@ public abstract class AbstractPaymentWorkflow<T extends Payment>
 
         try {
 
-            paymentRepository.save(preparedPayment);
+            paymentRepository.storePayment(preparedPayment);
 
         } catch (DuplicateKeyException exception) {
 

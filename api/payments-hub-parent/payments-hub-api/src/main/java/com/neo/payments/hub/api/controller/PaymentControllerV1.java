@@ -1,8 +1,10 @@
 package com.neo.payments.hub.api.controller;
 
+import com.neo.payments.hub.api.util.ResponseUtils;
 import com.neo.payments.hub.business.service.PaymentResponseMappingService;
 import com.neo.payments.hub.business.service.PaymentStatusUpdateService;
 import com.neo.payments.hub.business.service.PaymentWorkflowService;
+import com.neo.payments.hub.contract.RestAPIResponse;
 import com.neo.payments.hub.contract.payment.BulkPaymentStatusUpdateRequest;
 import com.neo.payments.hub.contract.payment.BulkPaymentStatusUpdateResponse;
 import com.neo.payments.hub.contract.payment.PaymentDTO;
@@ -30,7 +32,7 @@ public class PaymentControllerV1 {
     private final PaymentResponseMappingService paymentResponseMappingService;
 
     @PostMapping("/submit")
-    public ResponseEntity<PaymentResponse> createPayment(
+    public ResponseEntity<RestAPIResponse<PaymentResponse>> createPayment(
             @Valid @RequestBody PaymentDTO paymentDTO,
             @RequestHeader(value = CLIENT_ID_HEADER, required = false) String clientId,
             @RequestHeader(value = IDEMPOTENCY_KEY_HEADER, required = false) String idempotencyKey,
@@ -40,7 +42,7 @@ public class PaymentControllerV1 {
 
         log.info("Payment Created Successfully");
         PaymentResponse response = paymentResponseMappingService.toResponse(payment);
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        return ResponseEntity.status(HttpStatus.CREATED).body(ResponseUtils.success(response, "Payment successfully submitted"));
     }
 
     @PatchMapping("/status")

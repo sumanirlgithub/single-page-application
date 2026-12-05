@@ -8,9 +8,12 @@ import com.neo.payments.hub.model.payment.CardPayment;
 import com.neo.payments.hub.model.payment.DirectDebitPayment;
 import com.neo.payments.hub.model.payment.Payment;
 import com.neo.payments.hub.model.payment.PaymentRecord;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
@@ -18,16 +21,18 @@ import java.sql.Date;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 
 @Repository
+@Slf4j
+@RequiredArgsConstructor
 public class PaymentRepository {
 
     private final JdbcTemplate jdbcTemplate;
 
-    public PaymentRepository(JdbcTemplate jdbcTemplate) {
-        this.jdbcTemplate = jdbcTemplate;
-    }
+    private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
 
     private static final String FIND_BY_ORIGINATING_SYSTEM_REF_SQL = """
         SELECT
@@ -48,7 +53,46 @@ public class PaymentRepository {
         LIMIT 1
         """;
 
-    public void save(Payment payment) {
+    public void storePayment(Payment payment) {
+
+        String sql = """
+            INSERT INTO PAYMENT (
+                PAYMENT_ID,
+                SUBMISSION_ID,
+                AMOUNT_REMIT,
+                CURRENCY,
+                PAYMENT_DATE,
+                PAYMENT_ACTION,
+                PAYMENT_METHOD,
+                PAYMENT_STATUS,
+                CREATED_AT,
+                UPDATED_AT,
+                ID_INTERNAL,
+                TX_ORIGIN_SYSTEM_REF
+            )
+            VALUES (:idPayment, :idSubmission, :amountRemit, :currency, :paymentDate, :paymentAction, :paymentMethod, :paymentStatus, :dateCreated, :dateUpdated, :idInternal, :originatingSystemRef)
+            """;
+
+        Map<String, Object> paramMap = new HashMap<>();
+        paramMap.put("idPayment", payment.getPaymentId());
+        paramMap.put("idSubmission", payment.getSubmissionId());
+        paramMap.put("amountRemit", payment.getAmountRemit());
+        paramMap.put("currency", payment.getCurrency());
+        paramMap.put("paymentDate", payment.getPaymentDate());
+        paramMap.put("paymentAction", payment.getPaymentAction() == null ? null : payment.getPaymentAction().name());
+        paramMap.put("paymentMethod", payment.getPaymentMethod().name());
+        paramMap.put("paymentStatus", payment.getPaymentStatus().name());
+        paramMap.put("dateCreated", Timestamp.from(payment.getCreatedAt()));
+        paramMap.put("dateUpdated", Timestamp.from(payment.getUpdatedAt()));
+        paramMap.put("idInternal", payment.getIdInternal());
+        paramMap.put("originatingSystemRef", payment.getOriginatingSystemReference());
+
+        log.info("PaymentRepository - storePayment - SQL: {}, paramMap: {}", sql, paramMap);
+        namedParameterJdbcTemplate.update(sql, paramMap);
+
+    }
+
+    public void storePaymentV1(Payment payment) {
 
         String sql = """
             INSERT INTO PAYMENT (
@@ -84,6 +128,7 @@ public class PaymentRepository {
                 payment.getIdInternal(),                      // 11 ID_INTERNAL
                 payment.getOriginatingSystemReference()       // 12 TX_ORIGIN_SYSTEM_REF
         );
+
     }
 
     public Optional<PaymentRecord> findByOriginatingSystemReference(
