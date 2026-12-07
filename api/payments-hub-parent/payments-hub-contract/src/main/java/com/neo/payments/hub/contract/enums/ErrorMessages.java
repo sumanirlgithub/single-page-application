@@ -11,6 +11,7 @@ public enum ErrorMessages {
     NO_RECORDS_FOUND("no.records.found", "No Records found"),
     UNKNOWN_ERROR("unknown.error", "Unknown error while processing the request. Please contact support team"),
     UNAUTHORIZED_ACCESS("unauthorized.access", "Unauthorized access for sensitive case user"),
+    ACTION_NOT_SUPPORTED("action.not.supported", "Action not supported"),
     DUPLICATE_MANDATE_SUBMISSION("duplicate.mandate.exist", "Direct Debit mandate already created with the same originatingSystemReference"),
     DUPLICATE_PAYMENT_SUBMISSION("duplicate.payment.exist", "Payment already created with the same originatingSystemReference");
 

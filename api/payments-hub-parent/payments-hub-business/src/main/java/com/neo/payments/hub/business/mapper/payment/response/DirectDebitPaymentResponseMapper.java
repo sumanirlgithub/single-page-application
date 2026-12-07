@@ -36,7 +36,9 @@ public class DirectDebitPaymentResponseMapper extends AbstractPaymentResponseMap
         // Map direct debit specific properties
         response.setIdUmr(directDebitPayment.getIdUmr());
         response.setDebtorName(directDebitPayment.getDebtorName());
-        response.setDebtorIban(directDebitPayment.getDebtorIban());
+        String strippedIban = directDebitPayment.getDebtorIban();
+        strippedIban = "xxxx-xxxx-xxxx-xxxx-xx-" + strippedIban.substring(strippedIban.length()-4);
+        response.setDebtorIban(strippedIban);
         response.setDebtorBic(directDebitPayment.getDebtorBic());
 
         response.setCreditorName(directDebitPayment.getCreditorName());
