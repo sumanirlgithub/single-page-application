@@ -34,7 +34,7 @@ public class PaymentWorkflowService {
 
         // validation - validate the incoming request
         ApplicableWrapper applicableWrapper = new ApplicableWrapper(paymentDTO.getPaymentMethod(), "REVENUE");
-        PaymentValidator<PaymentDTO> paymentValidator = paymentValidatorManager.getFRelevantValidator(applicableWrapper);
+        PaymentValidator<PaymentDTO> paymentValidator = paymentValidatorManager.getRelevantValidator(applicableWrapper);
         paymentValidator.validatePayment(paymentDTO);
 
         String paymentId = generatePaymentId();
@@ -66,7 +66,6 @@ public class PaymentWorkflowService {
                 payment,
                 Environment.THIRD_PARTY
         );
-
     }
 
     private String generatePaymentId() {

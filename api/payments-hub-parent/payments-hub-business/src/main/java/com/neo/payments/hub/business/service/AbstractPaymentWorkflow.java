@@ -1,3 +1,4 @@
+
 package com.neo.payments.hub.business.service;
 
 import com.neo.payments.hub.business.processor.PaymentProcessor;
@@ -16,8 +17,7 @@ import org.springframework.dao.DuplicateKeyException;
 import java.util.Optional;
 
 @Slf4j
-public abstract class AbstractPaymentWorkflow<T extends Payment>
-        implements PaymentService<T>, PaymentServiceDispatcher {
+public abstract class AbstractPaymentWorkflow<T extends Payment> implements PaymentServiceDispatcher {
 
     protected final PaymentProcessorManager paymentProcessorManager;
     protected final PaymentRepository paymentRepository;
@@ -30,7 +30,43 @@ public abstract class AbstractPaymentWorkflow<T extends Payment>
         this.paymentRepository = paymentRepository;
     }
 
+    /**
+     * Returns the concrete payment type handled by this workflow.
+     */
     protected abstract Class<T> paymentType();
+
+    /**
+     * Common dispatch implementation.
+     *
+     * Converts Payment into the concrete payment type using
+     * the Class<T> type token.
+     */
+    @Override
+    public final Payment dispatch(
+            Payment payment,
+            Environment environment) {
+
+        if (payment == null) {
+            throw new IllegalArgumentException(
+                    "Payment must not be null"
+            );
+        }
+
+        if (!paymentType().isInstance(payment)) {
+            throw new IllegalArgumentException(
+                    "Unsupported payment type for "
+                            + getClass().getSimpleName()
+                            + ". Expected: "
+                            + paymentType().getSimpleName()
+                            + ", received: "
+                            + payment.getClass().getSimpleName()
+            );
+        }
+
+        T typedPayment = paymentType().cast(payment);
+
+        return processPayment(typedPayment, environment);
+    }
 
     protected abstract T preparePayment(
             T payment,
@@ -44,26 +80,9 @@ public abstract class AbstractPaymentWorkflow<T extends Payment>
             T payment,
             PaymentProcessingResult processingResult);
 
-    /*
-     * Common dispatcher method.
-     *
-     * Converts Payment into the concrete payment type
-     * and delegates to processPayment().
+    /**
+     * Common payment-processing workflow.
      */
-    @Override
-    public Payment dispatch(
-            Payment payment,
-            Environment environment) {
-
-        T typedPayment = paymentType().cast(payment);
-
-        return processPayment(typedPayment, environment);
-    }
-
-    /*
-     * Common payment workflow.
-     */
-    @Override
     public T processPayment(
             T payment,
             Environment environment) {
@@ -95,6 +114,11 @@ public abstract class AbstractPaymentWorkflow<T extends Payment>
             paymentRepository.storePayment(preparedPayment);
 
         } catch (DuplicateKeyException exception) {
+
+            log.warn(
+                    "Duplicate key encountered while saving payment. paymentId={}",
+                    preparedPayment.getPaymentId()
+            );
 
             Optional<T> duplicatePayment =
                     handleDuplicateOnSave(preparedPayment);

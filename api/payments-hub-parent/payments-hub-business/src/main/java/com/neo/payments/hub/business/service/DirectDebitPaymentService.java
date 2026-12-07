@@ -1,18 +1,18 @@
+
 package com.neo.payments.hub.business.service;
 
 import com.neo.payments.hub.business.processor.PaymentProcessorManager;
 import com.neo.payments.hub.business.strategy.bankaccount.BankAccountLookupManager;
 import com.neo.payments.hub.business.strategy.bankaccount.BankAccountLookupStrategy;
-import com.neo.payments.hub.contract.enums.ErrorMessages;
-import com.neo.payments.hub.contract.exception.PaymentsHubServiceException;
 import com.neo.payments.hub.contract.payment.PaymentMethod;
-import com.neo.payments.hub.model.bankaccount.BankAccount;
 import com.neo.payments.hub.model.payment.DirectDebitPayment;
 import com.neo.payments.hub.model.payment.Payment;
 import com.neo.payments.hub.model.payment.PaymentDocument;
 import com.neo.payments.hub.model.payment.PaymentProcessingResult;
-import com.neo.payments.hub.model.web.Environment;
+
 import com.neo.payments.hub.model.submission.BankSubmissionOutboxEvent;
+import com.neo.payments.hub.model.web.Environment;
+
 import com.neo.payments.hub.model.wrapper.ApplicableWrapper;
 import com.neo.payments.hub.persistence.payment.PaymentDocumentRepository;
 import com.neo.payments.hub.persistence.payment.PaymentRepository;
@@ -27,17 +27,24 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.util.Optional;
 
-@Service
 @Slf4j
-public class DirectDebitPaymentService extends AbstractPaymentWorkflow<DirectDebitPayment> {
+@Service
+public class DirectDebitPaymentService
+        extends AbstractPaymentWorkflow<DirectDebitPayment> {
 
-    private static final String PAYMENT_DOCUMENT_TYPE = "PAIN.008.001.02";
-    private static final String PAYMENT_DOCUMENT_STATUS = "GENERATED";
+    private static final String CLIENT_CONTEXT = "REVENUE";
+
+    private static final String PAYMENT_DOCUMENT_TYPE =
+            "PAIN.008.001.02";
+
+    private static final String PAYMENT_DOCUMENT_STATUS =
+            "GENERATED";
 
     private static final String OUTBOX_EVENT_TYPE =
             "BANK_SUBMISSION_REQUESTED";
 
-    private static final String OUTBOX_EVENT_STATUS = "PENDING";
+    private static final String OUTBOX_EVENT_STATUS =
+            "PENDING";
 
     private final PaymentDocumentRepository paymentDocumentRepository;
     private final BankSubmissionOutboxRepository bankSubmissionOutboxRepository;
@@ -61,61 +68,44 @@ public class DirectDebitPaymentService extends AbstractPaymentWorkflow<DirectDeb
     }
 
     @Override
+    protected Class<DirectDebitPayment> paymentType() {
+        return DirectDebitPayment.class;
+    }
+
+    @Override
     public boolean isApplicable(PaymentMethod paymentMethod) {
         return PaymentMethod.DIRECT_DEBIT.equals(paymentMethod);
     }
 
     @Override
-    protected Class<DirectDebitPayment> paymentType() {
-        return DirectDebitPayment.class;
-    }
-
-    /*
-     * Direct-debit-specific preparation.
-     */
-    @Override
     protected DirectDebitPayment preparePayment(
             DirectDebitPayment payment,
             Environment environment) {
 
-        BankAccountLookupStrategy bankAccountLookupStrategy =
+        BankAccountLookupStrategy strategy =
                 bankAccountLookupManager.getStrategy(environment);
 
-        BankAccount bankAccount =
-                bankAccountLookupStrategy.getBankAccount(
-                        payment.getIdUmr()
-                );
+        var bankAccount =
+                strategy.getBankAccount(payment.getIdUmr());
 
         return payment.withBankAccount(bankAccount);
     }
 
-    /*
-     * Find an existing payment using the repository JOIN query.
-     */
     @Override
     protected Optional<DirectDebitPayment> findExistingPayment(
             DirectDebitPayment payment) {
 
-        return resolveExistingPaymentUsingJoinQuery(payment);
+        return resolveExistingPayment(payment);
     }
 
-    /*
-     * Handle a concurrent duplicate insert.
-     */
     @Override
     protected Optional<DirectDebitPayment> handleDuplicateOnSave(
             DirectDebitPayment payment) {
 
-        log.warn(
-                "Duplicate key encountered while saving payment. "
-                        + "paymentId={}, originatingSystemReference={}",
-                payment.getPaymentId(),
-                payment.getOriginatingSystemReference()
-        );
-        return resolveExistingPaymentUsingJoinQuery(payment);
+        return resolveExistingPayment(payment);
     }
 
-    private Optional<DirectDebitPayment> resolveExistingPaymentUsingJoinQuery(
+    private Optional<DirectDebitPayment> resolveExistingPayment(
             DirectDebitPayment payment) {
 
         Optional<Payment> existingPayment =
@@ -123,31 +113,26 @@ public class DirectDebitPaymentService extends AbstractPaymentWorkflow<DirectDeb
                         payment.getOriginatingSystemReference()
                 );
 
-        return existingPayment
-                .filter(DirectDebitPayment.class::isInstance)
-                .map(DirectDebitPayment.class::cast);
+        return existingPayment.flatMap(existing ->
+                existing instanceof DirectDebitPayment directDebitPayment
+                        ? Optional.of(directDebitPayment)
+                        : Optional.empty()
+        );
     }
 
-    /*
-     * Save direct-debit-specific details, generated document
-     * and bank submission outbox event after the main payment is saved.
-     */
     @Override
     protected void afterPaymentSaved(
             DirectDebitPayment payment,
             PaymentProcessingResult processingResult) {
 
-        saveDirectDebitDetails(payment);
-
         Instant now = Instant.now();
 
+        saveDirectDebitDetails(payment);
         savePaymentDocument(payment, processingResult, now);
-
         saveBankSubmissionOutboxEvent(payment, processingResult, now);
 
         log.info(
-                "Direct debit payment details, document and outbox event saved. "
-                        + "paymentId={}",
+                "Direct debit payment details saved successfully. paymentId={}",
                 payment.getPaymentId()
         );
     }
@@ -155,8 +140,13 @@ public class DirectDebitPaymentService extends AbstractPaymentWorkflow<DirectDeb
     private void saveDirectDebitDetails(DirectDebitPayment payment) {
 
         PaymentPersistence<Payment> persistenceStrategy =
-                paymentPersistenceStrategyManager.getTypedPersistence(new ApplicableWrapper(payment.getPaymentMethod(), "REVENUE"));
-        //persistenceStrategy.savePayment(payment);
+                paymentPersistenceStrategyManager.getTypedPersistence(
+                        new ApplicableWrapper(
+                                payment.getPaymentMethod(),
+                                CLIENT_CONTEXT
+                        )
+                );
+
         persistenceStrategy.save(payment);
     }
 

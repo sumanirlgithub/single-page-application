@@ -16,11 +16,12 @@ public class PaymentValidatorManager {
 
     private final List<PaymentValidator<PaymentDTO>> paymentValidatorList;
 
-    public PaymentValidator<PaymentDTO> getFRelevantValidator(ApplicableWrapper applicableWrapper) {
+    public PaymentValidator<PaymentDTO> getRelevantValidator(ApplicableWrapper applicableWrapper) {
 
         List<PaymentValidator<PaymentDTO>> paymentValidators = paymentValidatorList.stream()
                 .filter(paymentValidator -> paymentValidator.isApplicable(applicableWrapper))
                 .toList();
+
         if (CollectionUtils.isNotEmpty(paymentValidators)) {
             return paymentValidators.getFirst();
         }

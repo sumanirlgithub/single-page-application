@@ -338,6 +338,8 @@ public class PaymentRepository {
                                         rs.getString("AUTHORIZATION_REFERENCE")
                                 );
                                 case FLEXIBLE_DIRECT_DEBIT -> null;
+                                case SDA -> null;
+                                case CHEQUE -> null;
                             };
                         },
                         originatingSystemReference
