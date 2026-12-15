@@ -4,17 +4,16 @@ import com.neo.payments.hub.contract.payment.PaymentMethod;
 import com.neo.payments.hub.model.payment.CardPayment;
 import com.neo.payments.hub.model.payment.PaymentRecord;
 
-import lombok.RequiredArgsConstructor;
-
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 @Repository
-@RequiredArgsConstructor
-public class CardPaymentPersistence
-        implements PaymentPersistence<CardPayment> {
+public class CardPaymentDetailsRepository
+        extends AbstractPaymentRepository<CardPayment> {
 
-    private final JdbcTemplate jdbcTemplate;
+    public CardPaymentDetailsRepository(JdbcTemplate jdbcTemplate) {
+        super(jdbcTemplate);
+    }
 
     @Override
     public boolean isApplicable(PaymentMethod paymentMethod) {
@@ -39,7 +38,7 @@ public class CardPaymentPersistence
                 VALUES (?, ?, ?, ?)
                 """;
 
-        jdbcTemplate.update(
+        executeUpdate(
                 sql,
                 payment.getPaymentId(),
                 payment.getCardToken(),
@@ -77,7 +76,6 @@ public class CardPaymentPersistence
                         record.creditedDate(),
                         record.createdAt(),
                         record.updatedAt(),
-
 
                         rs.getString("CARD_TOKEN"),
                         rs.getString("MERCHANT_ID"),

@@ -1,23 +1,22 @@
 package com.neo.payments.hub.persistence.strategy;
 
+
 import com.neo.payments.hub.contract.payment.PaymentMethod;
 import com.neo.payments.hub.contract.payment.SequenceType;
 import com.neo.payments.hub.model.payment.DirectDebitPayment;
 import com.neo.payments.hub.model.payment.PaymentRecord;
-
-import lombok.RequiredArgsConstructor;
+import com.neo.payments.hub.persistence.strategy.AbstractPaymentRepository;
 import lombok.extern.slf4j.Slf4j;
-
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 @Repository
-@RequiredArgsConstructor
 @Slf4j
-public class DirectDebitPaymentPersistence
-        implements PaymentPersistence<DirectDebitPayment> {
+public class DirectDebitPaymentDetailsRepository extends AbstractPaymentRepository<DirectDebitPayment> {
 
-    private final JdbcTemplate jdbcTemplate;
+    public DirectDebitPaymentDetailsRepository(JdbcTemplate jdbcTemplate) {
+        super(jdbcTemplate);
+    }
 
     @Override
     public boolean isApplicable(PaymentMethod paymentMethod) {
@@ -53,7 +52,7 @@ public class DirectDebitPaymentPersistence
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?,  ?)
                 """;
 
-        jdbcTemplate.update(
+        executeUpdate(
                 sql,
                 payment.getPaymentId(),
                 payment.getDebtorName(),
@@ -122,4 +121,5 @@ public class DirectDebitPaymentPersistence
                 record.paymentId()
         );
     }
+
 }
