@@ -1,4 +1,4 @@
-package com.neo.payments.hub.dao.payment;
+package com.neo.payments.hub.persistence.payment;
 
 import com.neo.payments.hub.contract.payment.PaymentStatus;
 import lombok.RequiredArgsConstructor;
