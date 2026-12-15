@@ -49,8 +49,13 @@ public abstract class PaymentDTO implements Serializable {
 
     private String currency;
 
-    /** Payment/Lodgment Date**/
-    private LocalDate paymentDate;
+    private LocalDate requestedCollectionDate;
+
+    private LocalDate lodgmentDate;
+
+    private LocalDate rejectedDate;
+
+    private LocalDate creditedDate;
 
     private String idUser;
 

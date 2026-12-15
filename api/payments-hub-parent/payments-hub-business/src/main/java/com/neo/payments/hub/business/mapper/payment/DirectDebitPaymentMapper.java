@@ -9,6 +9,7 @@ import com.neo.payments.hub.model.payment.Payment;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 
 @Component
@@ -35,11 +36,14 @@ public class DirectDebitPaymentMapper implements PaymentMapper {
                 submissionId,
                 directDebitPaymentDTO.getAmountRemit(),
                 directDebitPaymentDTO.getCurrency(),
-                directDebitPaymentDTO.getPaymentDate(),
                 directDebitPaymentDTO.getIdInternal(),
                 directDebitPaymentDTO.getPaymentAction(),
                 PaymentStatus.RECEIVED,
                 directDebitPaymentDTO.getOriginatingSystemReference(),
+                directDebitPaymentDTO.getRequestedCollectionDate(),
+                LocalDate.now(),
+                directDebitPaymentDTO.getRejectedDate(),
+                directDebitPaymentDTO.getCreditedDate(),
                 now,
                 now,
                 directDebitPaymentDTO.getDebtorName(),

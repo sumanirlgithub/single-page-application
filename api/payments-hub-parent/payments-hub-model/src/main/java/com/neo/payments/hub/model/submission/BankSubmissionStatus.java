@@ -3,11 +3,9 @@ package com.neo.payments.hub.model.submission;
 
 public enum BankSubmissionStatus {
 
-    READY,
-    PROCESSING,
-    SUBMITTED,
+    PENDING,
     ACCEPTED,
     REJECTED,
-    RETRYABLE,
-    UNKNOWN
+    VALIDATION_FAILED,
+    PENDING_CONFIRMATION
 }

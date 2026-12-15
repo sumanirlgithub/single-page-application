@@ -1,0 +1,62 @@
+
+Build Docker image
+
+First build your Spring Boot application:
+mvn clean package -DskipTests
+
+
+Then build the Docker image:
+Open your terminal in the payments-hub-parent directory.
+Run:
+docker build -t payments-hub-service:1.0 -f payments-hub-docker/Dockerfile .
+
+
+Run container
+docker run -d --name payments-hub-service -p 8443:8443 payments-hub-service:1.0
+
+ docker logs payments-hub-service
+
+ docker logs -f --tail 100 payments-hub-service
+
+ docker stop payments-hub-service
+
+docker exec -it payments-hub-service sh
+
+*******************************************************************************************************
+
+In Docker, 8443:8443 represents PORT MAPPING.
+
+The syntax is:
+-p HOST_PORT:CONTAINER_PORT
+
+
+So, in your command:
+docker run -d \
+  --name payments-hub-service \
+  -p 8443:8443 \
+  payments-hub-service:1.0
+
+docker run -d --name payments-hub-service -p 8443:8443 payments-hub-service:1.0 --spring.profiles.active=docker
+
+
+It means:
+- First 8443 (Host port): Port on your Windows machine.
+- Second 8443 (Container port): Port inside your Docker container where Spring Boot is listening.
+
+
+Remove container
+docker rm payments-hub-service
+
+****************************************************************************
+
+Useful commands:
+Command	Purpose
+docker stop payments-hub-service	Stop the container
+docker start payments-hub-service	Start it again
+docker restart payments-hub-service	Restart it
+docker ps	List running containers
+docker ps -a	List all containers, including stopped ones
+docker rm payments-hub-service	Delete a stopped container
+
+docker logs -f --tail 100 payments-hub-service
+

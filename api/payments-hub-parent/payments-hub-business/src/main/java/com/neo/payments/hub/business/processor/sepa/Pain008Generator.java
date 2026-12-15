@@ -19,6 +19,14 @@ import java.time.Instant;
 import java.util.Locale;
 import java.util.Objects;
 
+/**
+ * ISO 20022 XML examples
+ * Message	Purpose
+ * pain.008 is the SEPA Direct Debit Initiation message. Its purpose is to instruct the creditor's bank to collect money from debtor/customer bank accounts
+ * In simple terms: You use pain.008 to tell Danske Bank: "Please collect this amount from this customer's bank account under this mandate."
+ * pain.002	- Bank send this with Acceptance, rejection and payment processing status
+ * camt.054	- Bank send camt.054 for successful SEPA Direct Debit collection.
+ */
 @Component
 public class Pain008Generator {
 
@@ -71,6 +79,7 @@ public class Pain008Generator {
             return convertToXml(document);
 
         } catch (Exception exception) {
+            exception.printStackTrace();
             throw new IllegalStateException(
                     "Failed to generate SEPA pain.008 XML for payment: "
                             + payment.getPaymentId(),
@@ -141,7 +150,7 @@ public class Pain008Generator {
 
         // Requested collection date
         addText(document, paymentInfo, "ReqdColltnDt",
-                payment.getPaymentDate().toString());
+                payment.getRequestedCollectionDate().toString());
 
         // Creditor details
         Element creditor = addElement(
@@ -384,7 +393,7 @@ public class Pain008Generator {
         requireText(String.valueOf(payment.getSequenceType()), "Sequence type");
 
         Objects.requireNonNull(
-                payment.getPaymentDate(), "Payment date is required");
+                payment.getRequestedCollectionDate(), "Requested Collection Date date is required");
 
 //        Objects.requireNonNull(
 //                payment.getMandateSignatureDate(),

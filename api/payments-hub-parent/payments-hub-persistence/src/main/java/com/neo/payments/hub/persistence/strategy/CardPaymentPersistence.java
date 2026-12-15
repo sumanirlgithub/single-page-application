@@ -67,13 +67,17 @@ public class CardPaymentPersistence
                         record.submissionId(),
                         record.amountRemit(),
                         record.currency(),
-                        record.paymentDate(),
                         record.idInternal(),
                         record.paymentAction(),
                         record.paymentStatus(),
                         record.originatingSystemReference(),
+                        record.requestedCollectionDate(),
+                        record.lodgementDate(),
+                        record.rejectedDate(),
+                        record.creditedDate(),
                         record.createdAt(),
                         record.updatedAt(),
+
 
                         rs.getString("CARD_TOKEN"),
                         rs.getString("MERCHANT_ID"),

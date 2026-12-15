@@ -40,7 +40,7 @@ public class PaymentRepository {
             SUBMISSION_ID,
             AMOUNT_REMIT,
             CURRENCY,
-            PAYMENT_DATE,
+            DT_LODGMENT,
             ID_INTERNAL,
             PAYMENT_ACTION,
             PAYMENT_METHOD,
@@ -61,16 +61,18 @@ public class PaymentRepository {
                 SUBMISSION_ID,
                 AMOUNT_REMIT,
                 CURRENCY,
-                PAYMENT_DATE,
                 PAYMENT_ACTION,
                 PAYMENT_METHOD,
                 PAYMENT_STATUS,
+                DT_REQ_COLLECTION,
+                DT_LODGMENT,
                 CREATED_AT,
                 UPDATED_AT,
                 ID_INTERNAL,
                 TX_ORIGIN_SYSTEM_REF
             )
-            VALUES (:idPayment, :idSubmission, :amountRemit, :currency, :paymentDate, :paymentAction, :paymentMethod, :paymentStatus, :dateCreated, :dateUpdated, :idInternal, :originatingSystemRef)
+            VALUES (:idPayment, :idSubmission, :amountRemit, :currency, :paymentAction, :paymentMethod, :paymentStatus, :requestedCollectionDate, :lodgmentDate, :dateCreated, :dateUpdated,
+            :idInternal, :originatingSystemRef)
             """;
 
         Map<String, Object> paramMap = new HashMap<>();
@@ -78,10 +80,11 @@ public class PaymentRepository {
         paramMap.put("idSubmission", payment.getSubmissionId());
         paramMap.put("amountRemit", payment.getAmountRemit());
         paramMap.put("currency", payment.getCurrency());
-        paramMap.put("paymentDate", payment.getPaymentDate());
         paramMap.put("paymentAction", payment.getPaymentAction() == null ? null : payment.getPaymentAction().name());
         paramMap.put("paymentMethod", payment.getPaymentMethod().name());
         paramMap.put("paymentStatus", payment.getPaymentStatus().name());
+        paramMap.put("requestedCollectionDate", payment.getRequestedCollectionDate());
+        paramMap.put("lodgmentDate", payment.getLodgmentDate());
         paramMap.put("dateCreated", Timestamp.from(payment.getCreatedAt()));
         paramMap.put("dateUpdated", Timestamp.from(payment.getUpdatedAt()));
         paramMap.put("idInternal", payment.getIdInternal());
@@ -100,7 +103,7 @@ public class PaymentRepository {
                 SUBMISSION_ID,
                 AMOUNT_REMIT,
                 CURRENCY,
-                PAYMENT_DATE,
+                DT_LODGMENT,
                 PAYMENT_ACTION,
                 PAYMENT_METHOD,
                 PAYMENT_STATUS,
@@ -118,7 +121,6 @@ public class PaymentRepository {
                 payment.getSubmissionId(),
                 payment.getAmountRemit(),
                 payment.getCurrency(),
-                payment.getPaymentDate(),
                 payment.getPaymentAction() == null
                         ? null : payment.getPaymentAction().name(),
                 payment.getPaymentMethod().name(),
@@ -154,7 +156,7 @@ public class PaymentRepository {
                     SUBMISSION_ID,
                     AMOUNT_REMIT,
                     CURRENCY,
-                    PAYMENT_DATE,
+                    DT_LODGMENT,
                     ID_INTERNAL,
                     PAYMENT_ACTION,
                     PAYMENT_METHOD,
@@ -194,6 +196,25 @@ public class PaymentRepository {
         );
     }
 
+    public void updatePaymentStatus(
+            String paymentId,
+            PaymentStatus paymentStatus) {
+
+        String sql = """
+            UPDATE PAYMENT
+            SET PAYMENT_STATUS = ?,
+                UPDATED_AT = ?
+            WHERE PAYMENT_ID = ?
+            """;
+
+        jdbcTemplate.update(
+                sql,
+                paymentStatus.name(),
+                Timestamp.from(Instant.now()),
+                paymentId
+        );
+    }
+
     public Optional<Payment> findCompletePaymentByOriginatingSystemReference(
             String originatingSystemReference) {
 
@@ -203,10 +224,11 @@ public class PaymentRepository {
                 p.SUBMISSION_ID,
                 p.AMOUNT_REMIT,
                 p.CURRENCY,
-                p.PAYMENT_DATE,
                 p.PAYMENT_ACTION,
                 p.PAYMENT_METHOD,
                 p.PAYMENT_STATUS,
+                p.DT_REQ_COLLECTION,
+                p.DT_LODGMENT,
                 p.CREATED_AT,
                 p.UPDATED_AT,
                 p.ID_INTERNAL,
@@ -252,8 +274,11 @@ public class PaymentRepository {
 
                             String currency = rs.getString("CURRENCY");
 
-                            LocalDate paymentDate =
-                                    rs.getDate("PAYMENT_DATE").toLocalDate();
+                            LocalDate requestedCollectionDate =
+                                    rs.getDate("DT_REQ_COLLECTION").toLocalDate();
+
+                            LocalDate lodgementDate =
+                                    rs.getDate("DT_LODGMENT").toLocalDate();
 
                             PaymentAction paymentAction =
                                     PaymentAction.valueOf(
@@ -297,11 +322,14 @@ public class PaymentRepository {
                                             submissionId,
                                             amountRemit,
                                             currency,
-                                            paymentDate,
                                             idInternal,
                                             paymentAction,
                                             paymentStatus,
                                             originSystemReference,
+                                            requestedCollectionDate,
+                                            lodgementDate,
+                                            null,
+                                            null,
                                             createdAt,
                                             updatedAt,
 
@@ -325,13 +353,17 @@ public class PaymentRepository {
                                         submissionId,
                                         amountRemit,
                                         currency,
-                                        paymentDate,
                                         idInternal,
                                         paymentAction,
                                         paymentStatus,
                                         originSystemReference,
+                                        requestedCollectionDate,
+                                        lodgementDate,
+                                        null,
+                                        null,
                                         createdAt,
                                         updatedAt,
+
 
                                         rs.getString("CARD_TOKEN"),
                                         rs.getString("MERCHANT_ID"),
@@ -355,7 +387,6 @@ public class PaymentRepository {
                 rs.getString("SUBMISSION_ID"),
                 rs.getBigDecimal("AMOUNT_REMIT"),
                 rs.getString("CURRENCY"),
-                rs.getDate("PAYMENT_DATE").toLocalDate(),
                 rs.getString("PAYMENT_ACTION") == null
                         ? null
                         : PaymentAction.valueOf(
@@ -368,9 +399,14 @@ public class PaymentRepository {
                         rs.getString("PAYMENT_STATUS")
                 ),
                 rs.getString("TX_ORIGIN_SYSTEM_REF"),
+                rs.getDate("DT_REQ_COLLECTION").toLocalDate(),
+                rs.getDate("DT_LODGMENT").toLocalDate(),
+                rs.getDate("DT_REJECTED").toLocalDate(),
+                rs.getDate("CREDITED_DATE").toLocalDate(),
                 rs.getTimestamp("CREATED_AT").toInstant(),
                 rs.getTimestamp("UPDATED_AT").toInstant(),
                 rs.getObject("ID_INTERNAL", Integer.class)
         );
     }
 }
+

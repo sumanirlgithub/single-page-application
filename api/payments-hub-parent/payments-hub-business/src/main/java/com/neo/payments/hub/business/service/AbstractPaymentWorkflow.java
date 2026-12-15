@@ -110,7 +110,7 @@ public abstract class AbstractPaymentWorkflow<T extends Payment> implements Paym
                 processor.process(preparedPayment);
 
         try {
-
+            // store into payment table
             paymentRepository.storePayment(preparedPayment);
 
         } catch (DuplicateKeyException exception) {

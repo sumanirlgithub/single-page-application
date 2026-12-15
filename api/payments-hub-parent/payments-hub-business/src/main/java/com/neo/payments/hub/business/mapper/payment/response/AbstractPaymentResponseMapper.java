@@ -17,7 +17,7 @@ public abstract class AbstractPaymentResponseMapper implements PaymentResponseMa
         response.setSubmissionId(payment.getSubmissionId());
         response.setAmountRemit(payment.getAmountRemit());
         response.setCurrency(payment.getCurrency());
-        response.setPaymentDate(payment.getPaymentDate());
+        response.setLodgmentDate(payment.getLodgmentDate());
         response.setPaymentAction(payment.getPaymentAction());
         response.setPaymentMethod(payment.getPaymentMethod());
         response.setPaymentStatus(payment.getPaymentStatus());

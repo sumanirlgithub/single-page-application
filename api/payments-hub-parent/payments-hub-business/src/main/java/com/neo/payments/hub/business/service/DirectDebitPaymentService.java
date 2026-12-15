@@ -22,6 +22,7 @@ import com.neo.payments.hub.persistence.submission.BankSubmissionOutboxRepositor
 
 import lombok.extern.slf4j.Slf4j;
 
+import org.springframework.jdbc.BadSqlGrammarException;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -108,16 +109,32 @@ public class DirectDebitPaymentService
     private Optional<DirectDebitPayment> resolveExistingPayment(
             DirectDebitPayment payment) {
 
-        Optional<Payment> existingPayment =
-                paymentRepository.findCompletePaymentByOriginatingSystemReference(
-                        payment.getOriginatingSystemReference()
-                );
+        try {
+            Optional<Payment> existingPayment =
+                    paymentRepository.findCompletePaymentByOriginatingSystemReference(
+                            payment.getOriginatingSystemReference()
+                    );
 
-        return existingPayment.flatMap(existing ->
-                existing instanceof DirectDebitPayment directDebitPayment
-                        ? Optional.of(directDebitPayment)
-                        : Optional.empty()
-        );
+            return existingPayment.flatMap(existing ->
+                    existing instanceof DirectDebitPayment directDebitPayment
+                            ? Optional.of(directDebitPayment)
+                            : Optional.empty()
+            );
+
+        }
+        catch (BadSqlGrammarException exception) {
+
+            log.error("SQL error: {}",
+                    exception.getSQLException().getMessage());
+
+            log.error("SQL state: {}",
+                    exception.getSQLException().getSQLState());
+
+            log.error("SQL error code: {}",
+                    exception.getSQLException().getErrorCode());
+
+            throw exception;
+        }
     }
 
     @Override
@@ -146,7 +163,7 @@ public class DirectDebitPaymentService
                                 CLIENT_CONTEXT
                         )
                 );
-
+        // store into directdebit table
         persistenceStrategy.save(payment);
     }
 

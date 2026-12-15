@@ -30,8 +30,6 @@ public class PaymentStatusUpdateTransactionService {
             return;
         }
 
-        validateTransition(paymentId, currentStatus, requestedStatus);
-
         int updatedRows = paymentRepository.updateStatus(
                 paymentId,
                 currentStatus,
@@ -45,38 +43,4 @@ public class PaymentStatusUpdateTransactionService {
         }
     }
 
-    private void validateTransition(
-            String paymentId,
-            PaymentStatus currentStatus,
-            PaymentStatus requestedStatus) {
-
-        boolean allowed = switch (currentStatus) {
-
-            case RECEIVED ->
-                    requestedStatus == PaymentStatus.XML_GENERATED;
-
-            case XML_GENERATED ->
-                    requestedStatus == PaymentStatus.ACCEPTED
-                            || requestedStatus == PaymentStatus.REJECTED;
-
-            case ACCEPTED ->
-                    requestedStatus == PaymentStatus.COMPLETED
-                            || requestedStatus == PaymentStatus.REJECTED;
-
-            case REJECTED, COMPLETED -> false;
-
-            default -> false;
-        };
-
-        if (!allowed) {
-            throw new IllegalStateException(
-                    "Invalid payment status transition. paymentId="
-                            + paymentId
-                            + ", currentStatus="
-                            + currentStatus
-                            + ", requestedStatus="
-                            + requestedStatus
-            );
-        }
-    }
 }

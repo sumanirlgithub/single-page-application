@@ -2,6 +2,7 @@
 package com.neo.payments.hub.persistence.submission;
 
 import com.neo.payments.hub.model.submission.BankSubmission;
+import com.neo.payments.hub.model.submission.BankSubmissionStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -122,7 +123,7 @@ public class BankSubmissionRepository {
 
     public void updateSubmissionResult(
             Long submissionId,
-            String submissionStatus,
+            BankSubmissionStatus submissionStatus,
             String providerReference,
             String responseMessage) {
 
@@ -138,7 +139,7 @@ public class BankSubmissionRepository {
 
         int rowsAffected = jdbcTemplate.update(
                 sql,
-                submissionStatus,
+                submissionStatus.name(),
                 providerReference,
                 responseMessage,
                 submissionId
@@ -151,6 +152,4 @@ public class BankSubmissionRepository {
             );
         }
     }
-
-
 }

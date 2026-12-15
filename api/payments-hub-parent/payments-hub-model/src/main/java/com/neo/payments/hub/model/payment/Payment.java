@@ -14,7 +14,6 @@ import java.util.Objects;
 
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
-import lombok.NoArgsConstructor;
 
 @JsonTypeInfo(
         use = JsonTypeInfo.Id.NAME,
@@ -38,12 +37,26 @@ public abstract class Payment {
     private final String submissionId;
     private final BigDecimal amountRemit;
     private final String currency;
-    private final LocalDate paymentDate;
     private  final PaymentAction paymentAction;
     private final PaymentMethod paymentMethod;
     private final PaymentStatus paymentStatus;
     private final String originatingSystemReference;
+
+    /** the date on which you are asking Danske Bank to collect the money from the debtor's account.**/
+    private final LocalDate requestedCollectionDate;
+
+    /** Lodgment/payment date when payments-hub-service submits the pain.008 collection file to Danske Bank.**/
+    private final LocalDate lodgmentDate;
+
+    /** date when payment rejected/unpaid **/
+    private final LocalDate rejectedDate;
+
+    /** Date when the funds are credited to the creditor's account. **/
+    private final LocalDate creditedDate;
+
+    /** Date when payments-hub-service receive payment request **/
     private final Instant createdAt;
+
     private final Instant updatedAt;
 
     /** Customer number **/
@@ -54,12 +67,15 @@ public abstract class Payment {
             String submissionId,
             BigDecimal amountRemit,
             String currency,
-            LocalDate paymentDate,
             Integer idInternal,
             PaymentAction paymentAction,
             PaymentMethod paymentMethod,
             PaymentStatus paymentStatus,
             String originatingSystemReference,
+            LocalDate requestedCollectionDate,
+            LocalDate lodgmentDate,
+            LocalDate rejectedDate,
+            LocalDate creditedDate,
             Instant createdAt,
             Instant updatedAt
     ) {
@@ -69,7 +85,16 @@ public abstract class Payment {
             throw new IllegalArgumentException("Payment ID is required");
         }
 
+        this.lodgmentDate = lodgmentDate;
+
+        this.requestedCollectionDate = Objects.requireNonNull(
+                requestedCollectionDate, "Lodgment date is required");
+
+        this.rejectedDate = rejectedDate;
+        this.creditedDate = creditedDate;
+
         this.paymentId = paymentId;
+
         this.submissionId = submissionId;
 
         Objects.requireNonNull(amountRemit, "Payment amount is required");
@@ -86,9 +111,6 @@ public abstract class Payment {
         }
 
         this.currency = currency.toUpperCase(Locale.ROOT);
-
-        this.paymentDate = Objects.requireNonNull(
-                paymentDate, "Payment date is required");
 
         this.paymentAction = paymentAction;
 

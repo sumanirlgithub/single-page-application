@@ -15,7 +15,7 @@ import java.time.LocalDate;
         "idUmr",
         "amountRemit",
         "currency",
-        "paymentDate",
+        "lodgmentDate",
         "paymentAction",
         "paymentMethod",
         "paymentStatus",
@@ -44,7 +44,7 @@ public abstract class PaymentResponse {
 
     private String currency;
 
-    private LocalDate paymentDate;
+    private LocalDate lodgmentDate;
 
     private PaymentAction paymentAction;
 

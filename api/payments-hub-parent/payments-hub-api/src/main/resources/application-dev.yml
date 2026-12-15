@@ -60,7 +60,7 @@ spring:
 bank-submission:
   api:
     base-url: http://localhost:9099
-    submit-path: /api/v1/payment-submissions
+    submit-path: /bank-simulator-service/v1/payment-submissions
 
   kafka:
     topic: BANK-SUBMISSION-REQUESTED

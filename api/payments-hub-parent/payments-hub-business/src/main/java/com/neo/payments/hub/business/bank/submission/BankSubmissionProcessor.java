@@ -1,12 +1,17 @@
+
 package com.neo.payments.hub.business.bank.submission;
 
 import com.neo.payments.hub.business.bank.submission.validation.Pain008SubmissionValidator;
 import com.neo.payments.hub.contract.submission.BankSubmissionResponse;
-import com.neo.payments.hub.persistence.submission.BankSubmissionRepository;
 import com.neo.payments.hub.model.submission.BankSubmission;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
 
 @Service
 @Slf4j
@@ -14,89 +19,50 @@ import org.springframework.stereotype.Service;
 public class BankSubmissionProcessor {
 
     private final BankSubmissionClient bankSubmissionClient;
-    private final BankSubmissionRepository bankSubmissionRepository;
+    private final BankSubmissionStatusService bankSubmissionStatusService;
 
     public void submit(BankSubmission submission) {
 
+        Pain008SubmissionValidator.validate(submission);
+
+        BankSubmissionResponse response;
+
         try {
-
-            log.info(
-                    "Starting bank submission processing. paymentId={}",
-                    submission.paymentId()
-            );
-
-            /*
-             * STEP 1: Validate the submission.
-             *
-             * If validation fails, the document has not been
-             * sent to the bank. Therefore, this is a known failure.
-             */
-
-            try {
-
-                Pain008SubmissionValidator.validate(submission);
-
-            } catch (RuntimeException exception) {
-
-                log.error(
-                        "Bank submission validation failed. paymentId={}",
-                        submission.paymentId(),
-                        exception
-                );
-
-                bankSubmissionRepository.updateSubmissionResult(
-                        submission.submissionId(),
-                        "STATUS_FAILED",
-                        null,
-                        exception.getMessage()
-                );
-
-                return;
-            }
-            // 2. Communicate with bank
-            BankSubmissionResponse response =
-                    bankSubmissionClient.submit(
-                            submission.paymentId(),
-                            submission.pain008Xml(),
-                            submission.idempotencyKey()
-                    );
-
-            log.info(
-                    "Bank simulator response received. paymentId={}, accepted={}, providerReference={}",
+            response = bankSubmissionClient.submit(
                     submission.paymentId(),
-                    response.accepted(),
-                    response.providerReference()
+                    submission.pain008Xml(),
+                    submission.idempotencyKey()
             );
 
-            // 3. Update submission result
-            bankSubmissionRepository.updateSubmissionResult(
-                    submission.submissionId(),
-                    response.accepted() ? "ACCEPTED" : "REJECTED",
-                    response.providerReference(),
-                    response.responseMessage()
+        } catch (HttpClientErrorException exception) {
+
+            // HTTP 4xx: inspect the bank response before deciding
+            // whether the submission was definitively rejected.
+            bankSubmissionStatusService.markRejected(
+                    submission,
+                    exception.getResponseBodyAsString()
             );
 
-            log.info(
-                    "Bank submission status updated. submissionId={}, status={}",
-                    submission.submissionId(),
-                    response.accepted() ? "ACCEPTED" : "REJECTED"
+            throw exception;
+
+        } catch (HttpServerErrorException | ResourceAccessException exception) {
+
+            // HTTP 5xx or communication failure:
+            // the bank outcome might be uncertain.
+            bankSubmissionStatusService.markPendingConfirmation(
+                    submission,
+                    exception.getMessage()
             );
 
-        } catch (Exception ex) {
-            log.error(
-                    "Bank submission failed. paymentId={}",
-                    submission.paymentId(),
-                    ex
-            );
+            throw exception;
+        }
 
-            // A timeout can mean the bank accepted the payment
-            // but the response was lost. Do not assume rejection.
-            bankSubmissionRepository.updateSubmissionResult(
-                    submission.submissionId(),
-                    "UNKNOWN",
-                    null,
-                    ex.getMessage()
-            );
+        bankSubmissionStatusService.updateSubmissionResult(submission, response);
+
+        if (response.accepted()) {
+            log.info("Bank submission accepted. paymentId={}", submission.paymentId());
+        } else {
+            log.warn("Bank submission rejected. paymentId={}}", submission.paymentId());
         }
     }
 }
