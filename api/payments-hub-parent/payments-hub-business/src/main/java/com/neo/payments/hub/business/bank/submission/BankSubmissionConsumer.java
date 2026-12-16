@@ -26,7 +26,6 @@ public class BankSubmissionConsumer {
     )
     @Transactional(rollbackFor = Exception.class)
     public void consume(BankSubmissionRequestedEvent event) {
-        event = null;
         if (event == null || event.outboxId() == null) {
             throw new IllegalArgumentException(
                     "Invalid bank submission event");
