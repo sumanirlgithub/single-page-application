@@ -16,8 +16,8 @@ import com.neo.payments.hub.model.web.Environment;
 import com.neo.payments.hub.model.wrapper.ApplicableWrapper;
 import com.neo.payments.hub.persistence.payment.PaymentDocumentRepository;
 import com.neo.payments.hub.persistence.payment.PaymentRepository;
-import com.neo.payments.hub.persistence.strategy.PaymentPersistence;
-import com.neo.payments.hub.persistence.strategy.PaymentPersistenceStrategyManager;
+import com.neo.payments.hub.persistence.strategy.PaymentDetailsRepository;
+import com.neo.payments.hub.persistence.strategy.PaymentPersistenceManager;
 import com.neo.payments.hub.persistence.submission.BankSubmissionOutboxRepository;
 
 import lombok.extern.slf4j.Slf4j;
@@ -49,7 +49,7 @@ public class DirectDebitPaymentService
 
     private final PaymentDocumentRepository paymentDocumentRepository;
     private final BankSubmissionOutboxRepository bankSubmissionOutboxRepository;
-    private final PaymentPersistenceStrategyManager paymentPersistenceStrategyManager;
+    private final PaymentPersistenceManager paymentPersistenceManager;
     private final BankAccountLookupManager bankAccountLookupManager;
 
     public DirectDebitPaymentService(
@@ -57,14 +57,14 @@ public class DirectDebitPaymentService
             PaymentRepository paymentRepository,
             PaymentDocumentRepository paymentDocumentRepository,
             BankSubmissionOutboxRepository bankSubmissionOutboxRepository,
-            PaymentPersistenceStrategyManager paymentPersistenceStrategyManager,
+            PaymentPersistenceManager paymentPersistenceManager,
             BankAccountLookupManager bankAccountLookupManager) {
 
         super(paymentProcessorManager, paymentRepository);
 
         this.paymentDocumentRepository = paymentDocumentRepository;
         this.bankSubmissionOutboxRepository = bankSubmissionOutboxRepository;
-        this.paymentPersistenceStrategyManager = paymentPersistenceStrategyManager;
+        this.paymentPersistenceManager = paymentPersistenceManager;
         this.bankAccountLookupManager = bankAccountLookupManager;
     }
 
@@ -145,7 +145,9 @@ public class DirectDebitPaymentService
         Instant now = Instant.now();
 
         saveDirectDebitDetails(payment);
+        // save generated xml into db
         savePaymentDocument(payment, processingResult, now);
+        // save event in producer side db (BANK_SUBMISSION_OUTBOX table) so schedular service can fetch and publish to kafka topic
         saveBankSubmissionOutboxEvent(payment, processingResult, now);
 
         log.info(
@@ -156,8 +158,8 @@ public class DirectDebitPaymentService
 
     private void saveDirectDebitDetails(DirectDebitPayment payment) {
 
-        PaymentPersistence<Payment> persistenceStrategy =
-                paymentPersistenceStrategyManager.getTypedPersistence(
+        PaymentDetailsRepository<Payment> persistenceStrategy =
+                paymentPersistenceManager.getTypedPersistence(
                         new ApplicableWrapper(
                                 payment.getPaymentMethod(),
                                 CLIENT_CONTEXT

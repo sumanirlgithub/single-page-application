@@ -4,8 +4,8 @@ import com.neo.payments.hub.model.payment.Payment;
 import com.neo.payments.hub.model.payment.PaymentRecord;
 import com.neo.payments.hub.model.wrapper.ApplicableWrapper;
 import com.neo.payments.hub.persistence.payment.PaymentRepository;
-import com.neo.payments.hub.persistence.strategy.PaymentPersistence;
-import com.neo.payments.hub.persistence.strategy.PaymentPersistenceStrategyManager;
+import com.neo.payments.hub.persistence.strategy.PaymentDetailsRepository;
+import com.neo.payments.hub.persistence.strategy.PaymentPersistenceManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -17,8 +17,7 @@ public class PaymentQueryService {
 
     private final PaymentRepository paymentRepository;
 
-    private final PaymentPersistenceStrategyManager
-            paymentPersistenceStrategyManager;
+    private final PaymentPersistenceManager paymentPersistenceManager;
 
     public Payment getPaymentById(String paymentId) {
 
@@ -30,7 +29,7 @@ public class PaymentQueryService {
                         "Payment not found: " + paymentId
                 ));
 
-        PaymentPersistence<?> persistenceStrategy = paymentPersistenceStrategyManager.getTypedPersistence(
+        PaymentDetailsRepository<?> persistenceStrategy = paymentPersistenceManager.getTypedPersistence(
                 new ApplicableWrapper(paymentRecord.paymentMethod(), "REVENUE"));
         return persistenceStrategy.findPaymentDetails(paymentRecord);
     }

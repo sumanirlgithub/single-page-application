@@ -10,8 +10,8 @@ import com.neo.payments.hub.model.web.Environment;
 import com.neo.payments.hub.model.wrapper.ApplicableWrapper;
 import com.neo.payments.hub.persistence.payment.PaymentRepository;
 
-import com.neo.payments.hub.persistence.strategy.PaymentPersistence;
-import com.neo.payments.hub.persistence.strategy.PaymentPersistenceStrategyManager;
+import com.neo.payments.hub.persistence.strategy.PaymentDetailsRepository;
+import com.neo.payments.hub.persistence.strategy.PaymentPersistenceManager;
 import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.stereotype.Service;
@@ -26,16 +26,16 @@ public class CardPaymentService
 
     private static final String CLIENT_CONTEXT = "REVENUE";
 
-    private final PaymentPersistenceStrategyManager paymentPersistenceStrategyManager;
+    private final PaymentPersistenceManager paymentPersistenceManager;
 
     public CardPaymentService(
             PaymentProcessorManager paymentProcessorManager,
             PaymentRepository paymentRepository,
-            PaymentPersistenceStrategyManager paymentPersistenceStrategyManager) {
+            PaymentPersistenceManager paymentPersistenceStrategyManager) {
 
         super(paymentProcessorManager, paymentRepository);
 
-        this.paymentPersistenceStrategyManager =
+        this.paymentPersistenceManager =
                 paymentPersistenceStrategyManager;
     }
 
@@ -118,8 +118,8 @@ public class CardPaymentService
 
     private void saveCardPaymentDetails(CardPayment payment) {
 
-        PaymentPersistence<Payment> persistenceStrategy =
-                paymentPersistenceStrategyManager.getTypedPersistence(
+        PaymentDetailsRepository<Payment> persistenceStrategy =
+                paymentPersistenceManager.getTypedPersistence(
                         new ApplicableWrapper(
                                 payment.getPaymentMethod(),
                                 CLIENT_CONTEXT

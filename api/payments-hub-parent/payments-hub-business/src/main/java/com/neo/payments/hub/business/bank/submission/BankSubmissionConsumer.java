@@ -2,8 +2,10 @@ package com.neo.payments.hub.business.bank.submission;
 
 import com.neo.payments.hub.contract.submission.BankSubmissionRequestedEvent;
 import com.neo.payments.hub.persistence.submission.KafkaInboxRepository;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,21 +26,18 @@ public class BankSubmissionConsumer {
     )
     @Transactional(rollbackFor = Exception.class)
     public void consume(BankSubmissionRequestedEvent event) {
+        event = null;
+        if (event == null || event.outboxId() == null) {
+            throw new IllegalArgumentException(
+                    "Invalid bank submission event");
+        }
 
-        log.info(
-                "Received bank submission event. outboxId={}, paymentId={}",
-                event.outboxId(),
-                event.paymentId()
-        );
-
-        // Step 1: Check whether this event has already been processed.
         boolean firstProcessing =
                 kafkaInboxRepository.saveIfNotProcessed(
                         event.outboxId(),
                         EVENT_TYPE
                 );
 
-        // Step 2: Ignore duplicate Kafka delivery.
         if (!firstProcessing) {
             log.info(
                     "Duplicate bank submission event ignored. outboxId={}",
@@ -47,12 +46,10 @@ public class BankSubmissionConsumer {
             return;
         }
 
-        // Step 3: Perform database-local processing.
-        // This method must NOT make the external bank HTTP call.
         bankSubmissionService.accept(event);
 
         log.info(
-                "Bank submission event accepted successfully. outboxId={}, paymentId={}",
+                "Bank submission event accepted. outboxId={}, paymentId={}",
                 event.outboxId(),
                 event.paymentId()
         );

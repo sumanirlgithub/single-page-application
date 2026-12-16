@@ -68,11 +68,5 @@ public class BankSubmissionService {
 
         //save data into BANK_SUBMISSION table
         bankSubmissionRepository.save(submission);
-
-        log.info(
-                "Bank submission request accepted. outboxId={}, paymentId={}",
-                event.outboxId(),
-                event.paymentId()
-        );
     }
 }

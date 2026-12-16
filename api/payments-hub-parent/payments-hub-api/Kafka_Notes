@@ -23,3 +23,11 @@ Use the actual container name shown by docker ps -a. For your existing Confluent
 
 Step 3 — Verify that Kafka is running
 docker ps
+
+******************************************************************
+kafka-ui
+docker container ls -a
+docker start <container-name> for kafka-ui
+docker start <container-name> for broker1
+docker start <container-name> for broker2
+kafka-ui URL - http://localhost:9999/
