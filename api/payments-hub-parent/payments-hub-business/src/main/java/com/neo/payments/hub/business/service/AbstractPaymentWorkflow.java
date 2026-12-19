@@ -1,8 +1,6 @@
 
 package com.neo.payments.hub.business.service;
 
-import com.neo.payments.hub.business.processor.PaymentProcessor;
-import com.neo.payments.hub.business.processor.PaymentProcessorManager;
 import com.neo.payments.hub.contract.enums.ErrorMessages;
 import com.neo.payments.hub.contract.exception.PaymentsHubServiceException;
 import com.neo.payments.hub.model.payment.Payment;
@@ -19,28 +17,36 @@ import java.util.Optional;
 @Slf4j
 public abstract class AbstractPaymentWorkflow<T extends Payment> implements PaymentServiceDispatcher {
 
-    protected final PaymentProcessorManager paymentProcessorManager;
     protected final PaymentRepository paymentRepository;
 
-    protected AbstractPaymentWorkflow(
-            PaymentProcessorManager paymentProcessorManager,
-            PaymentRepository paymentRepository) {
+    private final PaymentWorkflowTransaction paymentWorkflowTransaction;
 
-        this.paymentProcessorManager = paymentProcessorManager;
+    protected AbstractPaymentWorkflow(
+            PaymentRepository paymentRepository,
+            PaymentWorkflowTransaction paymentWorkflowTransaction) {
+
         this.paymentRepository = paymentRepository;
+        this.paymentWorkflowTransaction = paymentWorkflowTransaction;
     }
 
-    /**
-     * Returns the concrete payment type handled by this workflow.
-     */
     protected abstract Class<T> paymentType();
 
-    /**
-     * Common dispatch implementation.
-     *
-     * Converts Payment into the concrete payment type using
-     * the Class<T> type token.
-     */
+    protected abstract T preparePayment(
+            T payment,
+            Environment environment);
+
+    protected abstract Optional<T> findExistingPayment(T payment);
+
+    protected abstract Optional<T> handleDuplicateOnSave(T payment);
+
+    protected abstract PaymentProcessingResult processPaymentSpecific(
+            T payment,
+            Environment environment);
+
+    protected abstract void afterPaymentSaved(
+            T payment,
+            PaymentProcessingResult processingResult);
+
     @Override
     public final Payment dispatch(
             Payment payment,
@@ -68,50 +74,39 @@ public abstract class AbstractPaymentWorkflow<T extends Payment> implements Paym
         return processPayment(typedPayment, environment);
     }
 
-    protected abstract T preparePayment(
-            T payment,
-            Environment environment);
-
-    protected abstract Optional<T> findExistingPayment(T payment);
-
-    protected abstract Optional<T> handleDuplicateOnSave(T payment);
-
-    protected abstract void afterPaymentSaved(
-            T payment,
-            PaymentProcessingResult processingResult);
-
-    /**
-     * Common payment-processing workflow.
-     */
     public T processPayment(
             T payment,
             Environment environment) {
 
+        // Step 1: Prepare payment.
+        // For direct debit, this performs the external mandate lookup.
         T preparedPayment = preparePayment(payment, environment);
 
+        // Step 2: Check for an existing payment.
         Optional<T> existingPayment =
                 findExistingPayment(preparedPayment);
 
         if (existingPayment.isPresent()) {
-            log.warn(
-                    "Payment already exists. paymentId={}",
-                    existingPayment.get().getPaymentId()
+            throw new PaymentsHubServiceException(
+                    ErrorMessages.DUPLICATE_PAYMENT_SUBMISSION.getErrorCode(),
+                    ErrorMessages.DUPLICATE_PAYMENT_SUBMISSION.getErrorDesc()
             );
-
-            /* either you can throw an exception or replay existing record */
-            throw new PaymentsHubServiceException(ErrorMessages.DUPLICATE_PAYMENT_SUBMISSION.getErrorCode(), ErrorMessages.DUPLICATE_PAYMENT_SUBMISSION.getErrorDesc());
-            //return existingPayment.get();
         }
 
-        PaymentProcessor processor =
-                paymentProcessorManager.getRelevantProcessor(environment);
-
+        // Step 3: Perform payment-specific processing.
+        // Direct debit generates PAIN.008; card does not.
         PaymentProcessingResult processingResult =
-                processor.process(preparedPayment);
+                processPaymentSpecific(preparedPayment, environment);
 
+        // Step 4: Save all database records in one transaction.
         try {
-            // store into payment table
-            paymentRepository.storePayment(preparedPayment);
+            paymentWorkflowTransaction.savePayment(
+                    preparedPayment,
+                    () -> afterPaymentSaved(
+                            preparedPayment,
+                            processingResult
+                    )
+            );
 
         } catch (DuplicateKeyException exception) {
 
@@ -120,6 +115,7 @@ public abstract class AbstractPaymentWorkflow<T extends Payment> implements Paym
                     preparedPayment.getPaymentId()
             );
 
+            // The transaction has rolled back before this lookup.
             Optional<T> duplicatePayment =
                     handleDuplicateOnSave(preparedPayment);
 
@@ -129,8 +125,6 @@ public abstract class AbstractPaymentWorkflow<T extends Payment> implements Paym
 
             throw exception;
         }
-
-        afterPaymentSaved(preparedPayment, processingResult);
 
         return preparedPayment;
     }

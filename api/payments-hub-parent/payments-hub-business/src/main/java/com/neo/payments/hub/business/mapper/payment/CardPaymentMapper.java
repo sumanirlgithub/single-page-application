@@ -18,6 +18,7 @@ public class CardPaymentMapper implements PaymentMapper {
 
     @Override
     public Payment toDomain(PaymentDTO paymentDTO, String paymentId, Instant now) {
+        
         CardPaymentDTO cardPaymentDTO = (CardPaymentDTO) paymentDTO;
 
         // Map CardPaymentRequest to CardPayment

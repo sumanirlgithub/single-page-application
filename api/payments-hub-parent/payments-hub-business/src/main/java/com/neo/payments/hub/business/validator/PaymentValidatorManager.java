@@ -20,10 +20,19 @@ public class PaymentValidatorManager {
                 .filter(paymentValidator -> paymentValidator.isApplicable(applicableWrapper))
                 .toList();
 
-        if (CollectionUtils.isNotEmpty(paymentValidators)) {
-            return paymentValidators.getFirst();
+        if (paymentValidators.isEmpty()) {
+            throw new IllegalStateException(
+                    "No applicable implementation found for " + applicableWrapper
+            );
         }
-        return null;
+
+        if (paymentValidators.size() > 1) {
+            throw new IllegalStateException(
+                    "Multiple applicable implementations found for " + applicableWrapper
+            );
+        }
+
+        return paymentValidators.getFirst();
     }
 
 }

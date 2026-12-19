@@ -1,6 +1,7 @@
 
 package com.neo.payments.hub.business.service;
 
+import com.neo.payments.hub.business.processor.PaymentProcessor;
 import com.neo.payments.hub.business.processor.PaymentProcessorManager;
 import com.neo.payments.hub.business.strategy.bankaccount.BankAccountLookupManager;
 import com.neo.payments.hub.business.strategy.bankaccount.BankAccountLookupStrategy;
@@ -52,22 +53,25 @@ public class DirectDebitPaymentService
     private final PaymentPersistenceManager paymentPersistenceManager;
     private final BankAccountLookupManager bankAccountLookupManager;
 
+    private final PaymentProcessorManager paymentProcessorManager;
+
     public DirectDebitPaymentService(
             PaymentProcessorManager paymentProcessorManager,
             PaymentRepository paymentRepository,
+            PaymentWorkflowTransaction paymentWorkflowTransaction,
             PaymentDocumentRepository paymentDocumentRepository,
             BankSubmissionOutboxRepository bankSubmissionOutboxRepository,
             PaymentPersistenceManager paymentPersistenceManager,
             BankAccountLookupManager bankAccountLookupManager) {
 
-        super(paymentProcessorManager, paymentRepository);
+        super(paymentRepository, paymentWorkflowTransaction);
 
+        this.paymentProcessorManager = paymentProcessorManager;
         this.paymentDocumentRepository = paymentDocumentRepository;
         this.bankSubmissionOutboxRepository = bankSubmissionOutboxRepository;
         this.paymentPersistenceManager = paymentPersistenceManager;
         this.bankAccountLookupManager = bankAccountLookupManager;
     }
-
     @Override
     protected Class<DirectDebitPayment> paymentType() {
         return DirectDebitPayment.class;
@@ -77,6 +81,14 @@ public class DirectDebitPaymentService
     public boolean isApplicable(PaymentMethod paymentMethod) {
         return PaymentMethod.DIRECT_DEBIT.equals(paymentMethod);
     }
+
+    @Override
+    protected PaymentProcessingResult processPaymentSpecific(DirectDebitPayment payment, Environment environment) {
+
+        var processor = paymentProcessorManager.getRelevantProcessor(environment);
+        return processor.process(payment);
+    }
+
 
     @Override
     protected DirectDebitPayment preparePayment(
@@ -158,15 +170,12 @@ public class DirectDebitPaymentService
 
     private void saveDirectDebitDetails(DirectDebitPayment payment) {
 
-        PaymentDetailsRepository<Payment> persistenceStrategy =
-                paymentPersistenceManager.getTypedPersistence(
-                        new ApplicableWrapper(
-                                payment.getPaymentMethod(),
-                                CLIENT_CONTEXT
-                        )
+        PaymentDetailsRepository repository =
+                paymentPersistenceManager.getRelevantRepository(
+                        payment.getPaymentMethod()
                 );
-        // store into directdebit table
-        persistenceStrategy.save(payment);
+
+        repository.save(payment);
     }
 
     private void savePaymentDocument(

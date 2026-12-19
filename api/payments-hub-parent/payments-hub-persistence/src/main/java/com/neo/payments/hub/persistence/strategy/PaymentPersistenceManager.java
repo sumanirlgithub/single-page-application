@@ -1,9 +1,10 @@
+
 package com.neo.payments.hub.persistence.strategy;
 
 import com.neo.payments.hub.contract.payment.PaymentMethod;
-import com.neo.payments.hub.model.payment.Payment;
-import com.neo.payments.hub.model.wrapper.ApplicableWrapper;
+
 import lombok.RequiredArgsConstructor;
+
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -12,23 +13,31 @@ import java.util.List;
 @RequiredArgsConstructor
 public class PaymentPersistenceManager {
 
-    private final List<PaymentDetailsRepository<? extends Payment>> paymentPersistenceList;
+    private final List<PaymentDetailsRepository> paymentPersistenceList;
 
-    public PaymentDetailsRepository<?> getRelevantDao(
+    public PaymentDetailsRepository getRelevantRepository(
             PaymentMethod paymentMethod) {
 
-        return paymentPersistenceList.stream()
-                .filter(strategy -> strategy.isApplicable(paymentMethod))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "No payment persistence strategy found for payment method: "
-                                + paymentMethod
-                ));
-    }
+        List<PaymentDetailsRepository> applicableRepositories =
+                paymentPersistenceList.stream()
+                        .filter(repository ->
+                                repository.isApplicable(paymentMethod))
+                        .toList();
 
-    @SuppressWarnings("unchecked")
-    public <T extends Payment> PaymentDetailsRepository<T> getTypedPersistence(ApplicableWrapper applicableWrapper) {
-        return (PaymentDetailsRepository<T>) getRelevantDao(applicableWrapper.getPaymentMethod());
-    }
+        if (applicableRepositories.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "No payment details repository found for payment method: "
+                            + paymentMethod
+            );
+        }
 
+        if (applicableRepositories.size() > 1) {
+            throw new IllegalStateException(
+                    "Multiple payment details repositories found for payment method: "
+                            + paymentMethod
+            );
+        }
+
+        return applicableRepositories.getFirst();
+    }
 }

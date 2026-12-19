@@ -1,3 +1,4 @@
+
 package com.neo.payments.hub.business.service;
 
 import com.neo.payments.hub.business.mapper.payment.PaymentMapper;
@@ -7,12 +8,11 @@ import com.neo.payments.hub.business.validator.PaymentValidatorManager;
 import com.neo.payments.hub.contract.payment.PaymentDTO;
 import com.neo.payments.hub.model.payment.Payment;
 import com.neo.payments.hub.model.web.Environment;
-
 import com.neo.payments.hub.model.wrapper.ApplicableWrapper;
+
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.Objects;
@@ -26,15 +26,29 @@ public class PaymentWorkflowService {
     private final PaymentMapperRegistry paymentMapperRegistry;
     private final PaymentValidatorManager paymentValidatorManager;
 
-    @Transactional(rollbackFor = Exception.class)
     public Payment createPayment(PaymentDTO paymentDTO) {
 
-        Objects.requireNonNull(paymentDTO, "Payment request is required");
-        Objects.requireNonNull(paymentDTO.getPaymentMethod(), "Payment method is required");
+        Objects.requireNonNull(
+                paymentDTO,
+                "Payment request is required"
+        );
 
-        // validation - validate the incoming request
-        ApplicableWrapper applicableWrapper = new ApplicableWrapper(paymentDTO.getPaymentMethod(), "REVENUE");
-        PaymentValidator<PaymentDTO> paymentValidator = paymentValidatorManager.getRelevantValidator(applicableWrapper);
+        Objects.requireNonNull(
+                paymentDTO.getPaymentMethod(),
+                "Payment method is required"
+        );
+
+        ApplicableWrapper applicableWrapper =
+                new ApplicableWrapper(
+                        paymentDTO.getPaymentMethod(),
+                        "REVENUE"
+                );
+
+        PaymentValidator<PaymentDTO> paymentValidator =
+                paymentValidatorManager.getRelevantValidator(
+                        applicableWrapper
+                );
+
         paymentValidator.validatePayment(paymentDTO);
 
         String paymentId = generatePaymentId();

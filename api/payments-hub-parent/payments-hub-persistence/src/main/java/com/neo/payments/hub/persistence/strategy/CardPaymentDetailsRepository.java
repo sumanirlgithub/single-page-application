@@ -1,7 +1,9 @@
+
 package com.neo.payments.hub.persistence.strategy;
 
 import com.neo.payments.hub.contract.payment.PaymentMethod;
 import com.neo.payments.hub.model.payment.CardPayment;
+import com.neo.payments.hub.model.payment.Payment;
 import com.neo.payments.hub.model.payment.PaymentRecord;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -9,7 +11,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public class CardPaymentDetailsRepository
-        extends AbstractPaymentRepository<CardPayment> {
+        extends AbstractPaymentRepository {
 
     public CardPaymentDetailsRepository(JdbcTemplate jdbcTemplate) {
         super(jdbcTemplate);
@@ -21,12 +23,13 @@ public class CardPaymentDetailsRepository
     }
 
     @Override
-    public Class<CardPayment> getPaymentType() {
-        return CardPayment.class;
-    }
+    public void save(Payment payment) {
 
-    @Override
-    public void save(CardPayment payment) {
+        if (!(payment instanceof CardPayment cardPayment)) {
+            throw new IllegalArgumentException(
+                    "CardPaymentDetailsRepository only supports CardPayment"
+            );
+        }
 
         String sql = """
                 INSERT INTO CARD_PAYMENT (
@@ -40,10 +43,10 @@ public class CardPaymentDetailsRepository
 
         executeUpdate(
                 sql,
-                payment.getPaymentId(),
-                payment.getCardToken(),
-                payment.getMerchantId(),
-                payment.getAuthorizationReference()
+                cardPayment.getPaymentId(),
+                cardPayment.getCardToken(),
+                cardPayment.getMerchantId(),
+                cardPayment.getAuthorizationReference()
         );
     }
 
@@ -76,7 +79,6 @@ public class CardPaymentDetailsRepository
                         record.creditedDate(),
                         record.createdAt(),
                         record.updatedAt(),
-
                         rs.getString("CARD_TOKEN"),
                         rs.getString("MERCHANT_ID"),
                         rs.getString("AUTHORIZATION_REFERENCE")

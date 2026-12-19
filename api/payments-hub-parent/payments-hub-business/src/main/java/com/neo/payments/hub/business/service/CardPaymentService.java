@@ -21,19 +21,18 @@ import java.util.Optional;
 
 @Slf4j
 @Service
-public class CardPaymentService
-        extends AbstractPaymentWorkflow<CardPayment> {
+public class CardPaymentService extends AbstractPaymentWorkflow<CardPayment> {
 
     private static final String CLIENT_CONTEXT = "REVENUE";
 
     private final PaymentPersistenceManager paymentPersistenceManager;
 
     public CardPaymentService(
-            PaymentProcessorManager paymentProcessorManager,
             PaymentRepository paymentRepository,
+            PaymentWorkflowTransaction paymentWorkflowTransaction,
             PaymentPersistenceManager paymentPersistenceStrategyManager) {
 
-        super(paymentProcessorManager, paymentRepository);
+        super(paymentRepository, paymentWorkflowTransaction);
 
         this.paymentPersistenceManager =
                 paymentPersistenceStrategyManager;
@@ -47,6 +46,14 @@ public class CardPaymentService
     @Override
     public boolean isApplicable(PaymentMethod paymentMethod) {
         return PaymentMethod.CARD.equals(paymentMethod);
+    }
+
+    @Override
+    protected PaymentProcessingResult processPaymentSpecific(
+            CardPayment payment,
+            Environment environment) {
+
+        return new PaymentProcessingResult(payment, null);
     }
 
     @Override
@@ -118,14 +125,12 @@ public class CardPaymentService
 
     private void saveCardPaymentDetails(CardPayment payment) {
 
-        PaymentDetailsRepository<Payment> persistenceStrategy =
-                paymentPersistenceManager.getTypedPersistence(
-                        new ApplicableWrapper(
-                                payment.getPaymentMethod(),
-                                CLIENT_CONTEXT
-                        )
+        PaymentDetailsRepository repository =
+                paymentPersistenceManager.getRelevantRepository(
+                        payment.getPaymentMethod()
                 );
 
-        persistenceStrategy.save(payment);
+        repository.save(payment);
     }
+
 }

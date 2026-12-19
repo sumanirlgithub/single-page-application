@@ -1,18 +1,21 @@
-package com.neo.payments.hub.persistence.strategy;
 
+package com.neo.payments.hub.persistence.strategy;
 
 import com.neo.payments.hub.contract.payment.PaymentMethod;
 import com.neo.payments.hub.contract.payment.SequenceType;
 import com.neo.payments.hub.model.payment.DirectDebitPayment;
+import com.neo.payments.hub.model.payment.Payment;
 import com.neo.payments.hub.model.payment.PaymentRecord;
-import com.neo.payments.hub.persistence.strategy.AbstractPaymentRepository;
+
 import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 @Repository
 @Slf4j
-public class DirectDebitPaymentDetailsRepository extends AbstractPaymentRepository<DirectDebitPayment> {
+public class DirectDebitPaymentDetailsRepository
+        extends AbstractPaymentRepository {
 
     public DirectDebitPaymentDetailsRepository(JdbcTemplate jdbcTemplate) {
         super(jdbcTemplate);
@@ -24,16 +27,17 @@ public class DirectDebitPaymentDetailsRepository extends AbstractPaymentReposito
     }
 
     @Override
-    public Class<DirectDebitPayment> getPaymentType() {
-        return DirectDebitPayment.class;
-    }
+    public void save(Payment payment) {
 
-    @Override
-    public void save(DirectDebitPayment payment) {
+        if (!(payment instanceof DirectDebitPayment directDebitPayment)) {
+            throw new IllegalArgumentException(
+                    "DirectDebitPaymentDetailsRepository only supports DirectDebitPayment"
+            );
+        }
 
         log.info(
                 "Saving direct debit payment details. paymentId={}",
-                payment.getPaymentId()
+                directDebitPayment.getPaymentId()
         );
 
         String sql = """
@@ -49,21 +53,21 @@ public class DirectDebitPaymentDetailsRepository extends AbstractPaymentReposito
                     ID_UMR,
                     SEQUENCE_TYPE
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?,  ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """;
 
         executeUpdate(
                 sql,
-                payment.getPaymentId(),
-                payment.getDebtorName(),
-                payment.getDebtorIban(),
-                payment.getDebtorBic(),
-                payment.getCreditorName(),
-                payment.getCreditorId(),
-                payment.getCreditorIban(),
-                payment.getCreditorBic(),
-                payment.getIdUmr(),
-                payment.getSequenceType().name()
+                directDebitPayment.getPaymentId(),
+                directDebitPayment.getDebtorName(),
+                directDebitPayment.getDebtorIban(),
+                directDebitPayment.getDebtorBic(),
+                directDebitPayment.getCreditorName(),
+                directDebitPayment.getCreditorId(),
+                directDebitPayment.getCreditorIban(),
+                directDebitPayment.getCreditorBic(),
+                directDebitPayment.getIdUmr(),
+                directDebitPayment.getSequenceType().name()
         );
     }
 
@@ -102,24 +106,19 @@ public class DirectDebitPaymentDetailsRepository extends AbstractPaymentReposito
                         record.creditedDate(),
                         record.createdAt(),
                         record.updatedAt(),
-
                         rs.getString("DEBTOR_NAME"),
                         rs.getString("DEBTOR_IBAN"),
                         rs.getString("DEBTOR_BIC"),
-
                         rs.getString("CREDITOR_NAME"),
                         rs.getString("CREDITOR_ID"),
                         rs.getString("CREDITOR_IBAN"),
                         rs.getString("CREDITOR_BIC"),
-
-
                         rs.getString("ID_UMR"),
-
-
-                        SequenceType.valueOf(rs.getString("SEQUENCE_TYPE"))
+                        SequenceType.valueOf(
+                                rs.getString("SEQUENCE_TYPE")
+                        )
                 ),
                 record.paymentId()
         );
     }
-
 }

@@ -1,6 +1,8 @@
+
 package com.neo.payments.hub.persistence.strategy;
 
 import com.neo.payments.hub.model.payment.Payment;
+
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
@@ -14,9 +16,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * - Common row-mapping functionality
  * - Shared database exception handling
  * This is where an AbstractPaymentPersistence<T> can be useful.
- * @param <T>
+ *
  */
-public abstract class AbstractPaymentRepository<T extends Payment> implements PaymentDetailsRepository<T> {
+public abstract class AbstractPaymentRepository
+        implements PaymentDetailsRepository {
 
     protected final JdbcTemplate jdbcTemplate;
 

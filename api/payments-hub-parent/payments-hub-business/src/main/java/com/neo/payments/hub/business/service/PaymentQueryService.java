@@ -1,13 +1,15 @@
+
 package com.neo.payments.hub.business.service;
 
 import com.neo.payments.hub.model.payment.Payment;
 import com.neo.payments.hub.model.payment.PaymentRecord;
-import com.neo.payments.hub.model.wrapper.ApplicableWrapper;
 import com.neo.payments.hub.persistence.payment.PaymentRepository;
 import com.neo.payments.hub.persistence.strategy.PaymentDetailsRepository;
 import com.neo.payments.hub.persistence.strategy.PaymentPersistenceManager;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.stereotype.Service;
 
 @Service
@@ -23,14 +25,17 @@ public class PaymentQueryService {
 
         log.info("Retrieving payment. paymentId={}", paymentId);
 
-        PaymentRecord paymentRecord = paymentRepository
-                .findRecordByPaymentId(paymentId)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Payment not found: " + paymentId
-                ));
+        PaymentRecord paymentRecord =
+                paymentRepository.findRecordByPaymentId(paymentId)
+                        .orElseThrow(() -> new IllegalArgumentException(
+                                "Payment not found: " + paymentId
+                        ));
 
-        PaymentDetailsRepository<?> persistenceStrategy = paymentPersistenceManager.getTypedPersistence(
-                new ApplicableWrapper(paymentRecord.paymentMethod(), "REVENUE"));
-        return persistenceStrategy.findPaymentDetails(paymentRecord);
+        PaymentDetailsRepository repository =
+                paymentPersistenceManager.getRelevantRepository(
+                        paymentRecord.paymentMethod()
+                );
+
+        return repository.findPaymentDetails(paymentRecord);
     }
 }
