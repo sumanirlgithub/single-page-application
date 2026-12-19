@@ -8,7 +8,7 @@ import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/v1/payment-submissions")
+@RequestMapping("/bank-simulator-service/v1/payment-submissions")
 @RequiredArgsConstructor
 @Slf4j
 public class BankSubmissionController {
