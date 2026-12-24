@@ -15,8 +15,12 @@ server:
     include-binding-error: always
 logging:
   level:
+    #root: INFO
+    #org.springframework.boot: DEBUG
     org.springframework.cloud.gateway: DEBUG
     reactor.netty: DEBUG
+
+#debug: true
 
 spring:
   application:
@@ -83,16 +87,15 @@ bank-submission:
       to: ${DLT_NOTIFICATION_EMAIL}
 
   worker:
-    poll-interval: 5000
+    poll-interval: 20000 # 20 seconds
     batch-size: 100
+    lease-seconds: 600
 
   outbox:
-    poll-interval: 5000
+    poll-interval: 5000 # 5 seconds
     batch-size: 100
-
-    outbox:
-      poll-interval: 5000
-      batch-size: 100
+    lease-seconds: 600
+    retry-delay: 30000 # 30 seconds
 
     worker:
       poll-interval: 5000

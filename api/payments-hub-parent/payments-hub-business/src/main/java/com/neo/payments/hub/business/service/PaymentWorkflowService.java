@@ -12,12 +12,15 @@ import com.neo.payments.hub.model.wrapper.ApplicableWrapper;
 
 import lombok.RequiredArgsConstructor;
 
+import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PaymentWorkflowService {
@@ -28,58 +31,28 @@ public class PaymentWorkflowService {
 
     public Payment createPayment(PaymentDTO paymentDTO) {
 
-        Objects.requireNonNull(
-                paymentDTO,
-                "Payment request is required"
-        );
+        Objects.requireNonNull(paymentDTO,"Payment request is required");
+        Objects.requireNonNull(paymentDTO.getPaymentMethod(),"Payment method is required");
 
-        Objects.requireNonNull(
-                paymentDTO.getPaymentMethod(),
-                "Payment method is required"
-        );
-
-        ApplicableWrapper applicableWrapper =
-                new ApplicableWrapper(
-                        paymentDTO.getPaymentMethod(),
-                        "REVENUE"
-                );
-
-        PaymentValidator<PaymentDTO> paymentValidator =
-                paymentValidatorManager.getRelevantValidator(
-                        applicableWrapper
-                );
-
+        ApplicableWrapper applicableWrapper = new ApplicableWrapper(paymentDTO.getPaymentMethod(),"REVENUE");
+        PaymentValidator<PaymentDTO> paymentValidator = paymentValidatorManager.getRelevantValidator(applicableWrapper);
+        log.info("event=PAYMENT_VALIDATION_STARTED paymentMethod={}", paymentDTO.getPaymentMethod());
         paymentValidator.validatePayment(paymentDTO);
 
         String paymentId = generatePaymentId();
-        Instant now = Instant.now();
+        MDC.put("paymentId", paymentId);
 
-        PaymentMapper mapper =
-                paymentMapperRegistry.getMapper(paymentDTO);
+        log.info("event=PAYMENT_WORKFLOW_STARTED paymentId={} paymentMethod={}", paymentId, paymentDTO.getPaymentMethod());
 
-        Payment payment = mapper.toDomain(
-                paymentDTO,
-                paymentId,
-                now
-        );
+        PaymentMapper mapper = paymentMapperRegistry.getMapper(paymentDTO);
+        Payment payment = mapper.toDomain(paymentDTO, paymentId, Instant.now());
 
-        if (payment.getCreatedAt() == null
-                || payment.getUpdatedAt() == null) {
-
-            throw new IllegalStateException(
-                    "Payment mapper must populate createdAt and updatedAt"
-            );
+        if (payment.getCreatedAt() == null || payment.getUpdatedAt() == null) {
+            throw new IllegalStateException("Payment mapper must populate createdAt and updatedAt");
         }
 
-        PaymentServiceDispatcher paymentService =
-                paymentServiceManager.getRelevantService(
-                        payment.getPaymentMethod()
-                );
-
-        return paymentService.dispatch(
-                payment,
-                Environment.THIRD_PARTY
-        );
+        PaymentServiceDispatcher paymentService = paymentServiceManager.getRelevantService(payment.getPaymentMethod());
+        return paymentService.dispatch(payment, Environment.THIRD_PARTY);
     }
 
     private String generatePaymentId() {

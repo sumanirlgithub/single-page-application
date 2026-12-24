@@ -1,4 +1,4 @@
-2Start Kafka using Docker Desktop
+Start Kafka using Docker Desktop
 Step 1 — Start Docker Desktop
 
 Open Docker Desktop on Windows and wait until the Docker engine is running.
@@ -23,6 +23,8 @@ Use the actual container name shown by docker ps -a. For your existing Confluent
 
 Step 3 — Verify that Kafka is running
 docker ps
+
+docker start broker1 broker2
 
 ******************************************************************
 kafka-ui

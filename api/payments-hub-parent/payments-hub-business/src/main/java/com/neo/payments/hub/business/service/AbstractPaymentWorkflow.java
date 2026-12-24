@@ -53,9 +53,7 @@ public abstract class AbstractPaymentWorkflow<T extends Payment> implements Paym
             Environment environment) {
 
         if (payment == null) {
-            throw new IllegalArgumentException(
-                    "Payment must not be null"
-            );
+            throw new IllegalArgumentException("Payment must not be null");
         }
 
         if (!paymentType().isInstance(payment)) {
@@ -83,8 +81,7 @@ public abstract class AbstractPaymentWorkflow<T extends Payment> implements Paym
         T preparedPayment = preparePayment(payment, environment);
 
         // Step 2: Check for an existing payment.
-        Optional<T> existingPayment =
-                findExistingPayment(preparedPayment);
+        Optional<T> existingPayment = findExistingPayment(preparedPayment);
 
         if (existingPayment.isPresent()) {
             throw new PaymentsHubServiceException(
@@ -95,8 +92,7 @@ public abstract class AbstractPaymentWorkflow<T extends Payment> implements Paym
 
         // Step 3: Perform payment-specific processing.
         // Direct debit generates PAIN.008; card does not.
-        PaymentProcessingResult processingResult =
-                processPaymentSpecific(preparedPayment, environment);
+        PaymentProcessingResult processingResult = processPaymentSpecific(preparedPayment, environment);
 
         // Step 4: Save all database records in one transaction.
         try {
@@ -110,10 +106,7 @@ public abstract class AbstractPaymentWorkflow<T extends Payment> implements Paym
 
         } catch (DuplicateKeyException exception) {
 
-            log.warn(
-                    "Duplicate key encountered while saving payment. paymentId={}",
-                    preparedPayment.getPaymentId()
-            );
+            log.warn("Duplicate key encountered while saving payment. paymentId={}", preparedPayment.getPaymentId());
 
             // The transaction has rolled back before this lookup.
             Optional<T> duplicatePayment =

@@ -4,6 +4,7 @@ import java.time.Instant;
 
 public record BankSubmissionOutboxEvent(
         Long outboxId,
+        String correlationId,
         String paymentId,
         String eventType,
         String eventStatus,

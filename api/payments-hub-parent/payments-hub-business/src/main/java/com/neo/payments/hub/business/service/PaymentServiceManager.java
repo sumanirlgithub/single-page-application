@@ -1,4 +1,3 @@
-
 package com.neo.payments.hub.business.service;
 
 import com.neo.payments.hub.contract.payment.PaymentMethod;
@@ -18,12 +17,23 @@ public class PaymentServiceManager {
     public PaymentServiceDispatcher getRelevantService(
             PaymentMethod paymentMethod) {
 
-        return paymentServices.stream()
-                .filter(service -> service.isApplicable(paymentMethod))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "No payment service found for payment method: "
-                                + paymentMethod
-                ));
+        List<PaymentServiceDispatcher> applicableServices =
+                paymentServices.stream()
+                        .filter(service -> service.isApplicable(paymentMethod))
+                        .toList();
+
+        if (applicableServices.isEmpty()) {
+            throw new IllegalStateException(
+                    "No payment service found for payment method: " + paymentMethod
+            );
+        }
+
+        if (applicableServices.size() > 1) {
+            throw new IllegalStateException(
+                    "Multiple payment services found for payment method: " + paymentMethod
+            );
+        }
+
+        return applicableServices.getFirst();
     }
 }

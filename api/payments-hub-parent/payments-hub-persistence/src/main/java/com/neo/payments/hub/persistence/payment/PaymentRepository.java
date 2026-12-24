@@ -12,7 +12,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
-import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -52,6 +51,7 @@ public class PaymentRepository {
         WHERE TX_ORIGIN_SYSTEM_REF = ?
         LIMIT 1
         """;
+
 
     public void storePayment(Payment payment) {
 
@@ -196,22 +196,24 @@ public class PaymentRepository {
         );
     }
 
-    public void updatePaymentStatus(
+    public int updatePaymentStatus(
             String paymentId,
-            PaymentStatus paymentStatus) {
+            String expectedCurrentStatus,
+            String newStatus) {
 
         String sql = """
             UPDATE PAYMENT
             SET PAYMENT_STATUS = ?,
-                UPDATED_AT = ?
+                UPDATED_AT = CURRENT_TIMESTAMP(6)
             WHERE PAYMENT_ID = ?
+              AND PAYMENT_STATUS = ?
             """;
 
-        jdbcTemplate.update(
+        return jdbcTemplate.update(
                 sql,
-                paymentStatus.name(),
-                Timestamp.from(Instant.now()),
-                paymentId
+                newStatus,
+                paymentId,
+                expectedCurrentStatus
         );
     }
 
@@ -378,7 +380,63 @@ public class PaymentRepository {
                 )
                 .stream()
                 .findFirst();
-    }    
+    }
+
+    public int updatePaymentStatusIfAllowed(String paymentId, String paymentStatus) {
+
+        String sql = """
+            UPDATE PAYMENT
+            SET PAYMENT_STATUS = ?,
+                UPDATED_AT = CURRENT_TIMESTAMP(6)
+            WHERE PAYMENT_ID = ?
+              AND PAYMENT_STATUS IN (
+                  'XML_GENERATED',
+                  'SUBMITTED',
+                  'PENDING_CONFIRMATION'
+              )
+            """;
+
+        return jdbcTemplate.update(sql, paymentStatus, paymentId);
+    }
+
+    public Optional<PaymentStatus> findPaymentStatus(String paymentId) {
+
+        String sql = """
+            SELECT PAYMENT_STATUS
+            FROM PAYMENT
+            WHERE PAYMENT_ID = ?
+            """;
+
+        return jdbcTemplate.query(
+                sql,
+                (rs, rowNum) -> PaymentStatus.valueOf(
+                        rs.getString("PAYMENT_STATUS")
+                ),
+                paymentId
+        ).stream().findFirst();
+    }
+
+
+    public int updatePaymentStatus(
+            String paymentId,
+            PaymentStatus expectedStatus,
+            PaymentStatus newStatus) {
+
+        String sql = """
+            UPDATE PAYMENT
+            SET PAYMENT_STATUS = ?,
+                UPDATED_AT = CURRENT_TIMESTAMP(6)
+            WHERE PAYMENT_ID = ?
+              AND PAYMENT_STATUS = ?
+            """;
+
+        return jdbcTemplate.update(
+                sql,
+                newStatus.name(),
+                paymentId,
+                expectedStatus.name()
+        );
+    }
 
     private RowMapper<PaymentRecord> paymentRecordRowMapper() {
 

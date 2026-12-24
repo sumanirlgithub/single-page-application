@@ -19,6 +19,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public RestAPIResponse<Object> returnInternalServerErrorMessage(HttpServletRequest request, Exception ex) {
+        ex.printStackTrace();
         log.error("Unhandled exception: {} method={} URI={}", ex, request.getMethod(), request.getRequestURI());
         return ResponseUtils.error(ErrorMessages.UNKNOWN_ERROR.name(), ErrorMessages.UNKNOWN_ERROR.getErrorDesc());
     }

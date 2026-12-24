@@ -23,10 +23,12 @@ import com.neo.payments.hub.persistence.submission.BankSubmissionOutboxRepositor
 
 import lombok.extern.slf4j.Slf4j;
 
+import org.slf4j.MDC;
 import org.springframework.jdbc.BadSqlGrammarException;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.Objects;
 import java.util.Optional;
 
 @Slf4j
@@ -84,7 +86,6 @@ public class DirectDebitPaymentService
 
     @Override
     protected PaymentProcessingResult processPaymentSpecific(DirectDebitPayment payment, Environment environment) {
-
         var processor = paymentProcessorManager.getRelevantProcessor(environment);
         return processor.process(payment);
     }
@@ -95,12 +96,9 @@ public class DirectDebitPaymentService
             DirectDebitPayment payment,
             Environment environment) {
 
-        BankAccountLookupStrategy strategy =
-                bankAccountLookupManager.getStrategy(environment);
-
-        var bankAccount =
-                strategy.getBankAccount(payment.getIdUmr());
-
+        log.info("event=MANDATE_LOOKUP_STARTED paymentId={}", payment.getPaymentId());
+        BankAccountLookupStrategy strategy = bankAccountLookupManager.getStrategy(environment);
+        var bankAccount = strategy.getBankAccount(payment.getIdUmr());
         return payment.withBankAccount(bankAccount);
     }
 
@@ -137,7 +135,7 @@ public class DirectDebitPaymentService
         catch (BadSqlGrammarException exception) {
 
             log.error("SQL error: {}",
-                    exception.getSQLException().getMessage());
+                    Objects.requireNonNull(exception.getSQLException()).getMessage());
 
             log.error("SQL state: {}",
                     exception.getSQLException().getSQLState());
@@ -154,18 +152,15 @@ public class DirectDebitPaymentService
             DirectDebitPayment payment,
             PaymentProcessingResult processingResult) {
 
-        Instant now = Instant.now();
+        log.info("event=DIRECT_DEBIT_SAVING_PROCESSING_STARTED");
 
+        Instant now = Instant.now();
         saveDirectDebitDetails(payment);
         // save generated xml into db
         savePaymentDocument(payment, processingResult, now);
         // save event in producer side db (BANK_SUBMISSION_OUTBOX table) so schedular service can fetch and publish to kafka topic
         saveBankSubmissionOutboxEvent(payment, processingResult, now);
-
-        log.info(
-                "Direct debit payment details saved successfully. paymentId={}",
-                payment.getPaymentId()
-        );
+        log.info( "Direct debit payment details saved successfully. paymentId={}", payment.getPaymentId());
     }
 
     private void saveDirectDebitDetails(DirectDebitPayment payment) {
@@ -183,6 +178,7 @@ public class DirectDebitPaymentService
             PaymentProcessingResult processingResult,
             Instant now) {
 
+        log.info("Saving generated pain.008 xml. paymentId={}", payment.getPaymentId());
         PaymentDocument document = new PaymentDocument(
                 null,
                 payment.getPaymentId(),
@@ -199,10 +195,11 @@ public class DirectDebitPaymentService
             DirectDebitPayment payment,
             PaymentProcessingResult processingResult,
             Instant now) {
-
+        log.info("Saving outbox event. paymentId={}", payment.getPaymentId());
         BankSubmissionOutboxEvent outboxEvent =
                 new BankSubmissionOutboxEvent(
                         null,
+                        MDC.get("correlationId"),
                         payment.getPaymentId(),
                         OUTBOX_EVENT_TYPE,
                         OUTBOX_EVENT_STATUS,

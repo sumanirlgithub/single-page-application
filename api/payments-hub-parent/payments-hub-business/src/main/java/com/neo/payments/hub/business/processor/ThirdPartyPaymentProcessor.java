@@ -31,15 +31,12 @@ public class ThirdPartyPaymentProcessor extends AbstractPaymentProcessor {
         DirectDebitPayment directDebitPayment =
                 (DirectDebitPayment) payment;
 
-        String pain008Xml =
-                pain008Generator.generate(directDebitPayment);
-
+        String pain008Xml = pain008Generator.generate(directDebitPayment);
         pain008Validator.validate(pain008Xml);
 
-        return new PaymentProcessingResult(
-                directDebitPayment,
-                pain008Xml
-        );
+        log.info("event=PAIN008_GENERATION_COMPLETED paymentId={} documentType={}", payment.getPaymentId(), "PAIN.008");
+
+        return new PaymentProcessingResult(directDebitPayment, pain008Xml);
     }
 
 }

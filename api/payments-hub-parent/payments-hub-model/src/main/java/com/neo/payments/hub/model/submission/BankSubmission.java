@@ -5,6 +5,7 @@ import java.time.Instant;
 
 public record BankSubmission(
         Long submissionId,
+        String correlationId,
         Long outboxId,
         String paymentId,
         String pain008Xml,

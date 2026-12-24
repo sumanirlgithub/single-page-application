@@ -6,6 +6,7 @@ import com.neo.payments.hub.persistence.submission.KafkaInboxRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import org.slf4j.MDC;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,12 +46,15 @@ public class BankSubmissionConsumer {
             return;
         }
 
-        bankSubmissionService.accept(event);
+        try {
+            MDC.put("correlationId", event.correlationId());
 
-        log.info(
-                "Bank submission event accepted. outboxId={}, paymentId={}",
-                event.outboxId(),
-                event.paymentId()
-        );
+            log.info("event=BANK_SUBMISSION_EVENT_RECEIVED paymentId={} outboxId={}", event.paymentId(), event.outboxId());
+
+            bankSubmissionService.accept(event);
+
+        } finally {
+            MDC.clear();
+        }
     }
 }

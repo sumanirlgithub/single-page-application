@@ -35,10 +35,7 @@ public class DirectDebitPaymentDetailsRepository
             );
         }
 
-        log.info(
-                "Saving direct debit payment details. paymentId={}",
-                directDebitPayment.getPaymentId()
-        );
+        log.info("Saving direct debit payment details. paymentId={}", directDebitPayment.getPaymentId());
 
         String sql = """
                 INSERT INTO DIRECT_DEBIT_PAYMENT (

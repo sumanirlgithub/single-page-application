@@ -1,17 +1,17 @@
-
 package com.neo.payments.hub.persistence.submission;
 
 import com.neo.payments.hub.model.submission.BankSubmission;
-import com.neo.payments.hub.model.submission.BankSubmissionStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.sql.Timestamp;
+import java.time.Duration;
 import java.util.List;
 
 @Repository
@@ -20,56 +20,164 @@ public class BankSubmissionRepository {
 
     private final JdbcTemplate jdbcTemplate;
 
-    public List<BankSubmission> findPendingSubmissions(int limit) {
+    /**
+     * Atomically claims pending submissions for one worker.
+     *
+     * The transaction commits before the worker makes the external
+     * bank HTTP request.
+     */
+    @Transactional
+    public List<BankSubmission> claimPendingSubmissions(
+            int batchSize,
+            String claimToken,
+            Duration leaseDuration) {
 
-        if (limit <= 0) {
+        if (batchSize <= 0) {
             throw new IllegalArgumentException(
-                    "Limit must be greater than zero"
+                    "Batch size must be greater than zero"
             );
         }
 
-        String sql = """
-        SELECT
-            SUBMISSION_ID,
-            OUTBOX_ID,
-            PAYMENT_ID,
-            PAIN008_XML,
-            IDEMPOTENCY_KEY,
-            SUBMISSION_STATUS,
-            PROVIDER_REFERENCE,
-            RESPONSE_MESSAGE,
-            RETRY_COUNT,
-            CREATED_AT,
-            UPDATED_AT
-        FROM BANK_SUBMISSION
-        WHERE SUBMISSION_STATUS = 'PENDING'
-        ORDER BY SUBMISSION_ID
-        LIMIT ?
-        """;
+        if (leaseDuration == null || leaseDuration.isZero()
+                || leaseDuration.isNegative()) {
+            throw new IllegalArgumentException(
+                    "Lease duration must be greater than zero"
+            );
+        }
+
+        String selectSql = """
+                SELECT SUBMISSION_ID
+                FROM BANK_SUBMISSION
+                WHERE SUBMISSION_STATUS = 'PENDING'
+                   OR (
+                       SUBMISSION_STATUS = 'PROCESSING'
+                       AND LEASE_UNTIL <= CURRENT_TIMESTAMP(6)
+                   )
+                ORDER BY SUBMISSION_ID
+                LIMIT ?
+                FOR UPDATE SKIP LOCKED
+                """;
+
+        List<Long> submissionIds = jdbcTemplate.query(
+                selectSql,
+                (rs, rowNum) -> rs.getLong("SUBMISSION_ID"),
+                batchSize
+        );
+
+        if (submissionIds.isEmpty()) {
+            return List.of();
+        }
+
+        String updateSql = """
+                UPDATE BANK_SUBMISSION
+                SET SUBMISSION_STATUS = 'PROCESSING',
+                    CLAIM_TOKEN = ?,
+                    CLAIMED_AT = CURRENT_TIMESTAMP(6),
+                    LEASE_UNTIL = TIMESTAMPADD(
+                        SECOND,
+                        ?,
+                        CURRENT_TIMESTAMP(6)
+                    ),
+                    UPDATED_AT = CURRENT_TIMESTAMP(6)
+                WHERE SUBMISSION_ID = ?
+                """;
+
+        long leaseSeconds = leaseDuration.toSeconds();
+
+        for (Long submissionId : submissionIds) {
+            jdbcTemplate.update(
+                    updateSql,
+                    claimToken,
+                    leaseSeconds,
+                    submissionId
+            );
+        }
+
+        String claimedSql = """
+                SELECT SUBMISSION_ID,
+                       CORRELATION_ID,
+                       OUTBOX_ID,
+                       PAYMENT_ID,
+                       PAIN008_XML,
+                       IDEMPOTENCY_KEY,
+                       SUBMISSION_STATUS,
+                       PROVIDER_REFERENCE,
+                       RESPONSE_MESSAGE,
+                       RETRY_COUNT,
+                       CREATED_AT,
+                       UPDATED_AT
+                FROM BANK_SUBMISSION
+                WHERE CLAIM_TOKEN = ?
+                  AND SUBMISSION_STATUS = 'PROCESSING'
+                ORDER BY SUBMISSION_ID
+                """;
 
         return jdbcTemplate.query(
-                sql,
-                (rs, rowNum) -> new BankSubmission(
-                        rs.getLong("SUBMISSION_ID"),
-                        rs.getLong("OUTBOX_ID"),
-                        rs.getString("PAYMENT_ID"),
-                        rs.getString("PAIN008_XML"),
-                        rs.getString("IDEMPOTENCY_KEY"),
-                        rs.getString("SUBMISSION_STATUS"),
-                        rs.getString("PROVIDER_REFERENCE"),
-                        rs.getString("RESPONSE_MESSAGE"),
-                        rs.getInt("RETRY_COUNT"),
-                        rs.getTimestamp("CREATED_AT").toInstant(),
-                        rs.getTimestamp("UPDATED_AT").toInstant()
-                ),
-                limit
+                claimedSql,
+                (rs, rowNum) -> mapSubmission(rs),
+                claimToken
         );
     }
 
-    public BankSubmission save(BankSubmission submission) {
+    public int updatePaymentStatusForSubmission(
+            Long submissionId,
+            String paymentStatus) {
+
+        String sql = """
+            UPDATE PAYMENT p
+            INNER JOIN BANK_SUBMISSION bs
+                ON bs.PAYMENT_ID = p.PAYMENT_ID
+            SET p.PAYMENT_STATUS = ?,
+                p.UPDATED_AT = CURRENT_TIMESTAMP(6)
+            WHERE bs.SUBMISSION_ID = ?
+              AND p.PAYMENT_STATUS IN ('XML_GENERATED', 'SUBMITTED')
+            """;
+
+        return jdbcTemplate.update(
+                sql,
+                paymentStatus,
+                submissionId
+        );
+    }
+
+    /**
+     * Updates the result only if this worker still owns the claim.
+     */
+    public int updateSubmissionResult(
+            Long submissionId,
+            String claimToken,
+            String status,
+            String providerReference,
+            String responseMessage) {
+
+        String sql = """
+                UPDATE BANK_SUBMISSION
+                SET SUBMISSION_STATUS = ?,
+                    PROVIDER_REFERENCE = ?,
+                    RESPONSE_MESSAGE = ?,
+                    CLAIM_TOKEN = NULL,
+                    CLAIMED_AT = NULL,
+                    LEASE_UNTIL = NULL,
+                    UPDATED_AT = CURRENT_TIMESTAMP(6)
+                WHERE SUBMISSION_ID = ?
+                  AND SUBMISSION_STATUS = 'PROCESSING'
+                  AND CLAIM_TOKEN = ?
+                """;
+
+        return jdbcTemplate.update(
+                sql,
+                status,
+                providerReference,
+                responseMessage,
+                submissionId,
+                claimToken
+        );
+    }
+    public BankSubmission storeSubmission(BankSubmission submission) {
 
         String sql = """
                 INSERT INTO BANK_SUBMISSION (
+                    CORRELATION_ID,
                     OUTBOX_ID,
                     PAYMENT_ID,
                     PAIN008_XML,
@@ -81,7 +189,7 @@ public class BankSubmissionRepository {
                     CREATED_AT,
                     UPDATED_AT
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """;
 
         KeyHolder keyHolder = new GeneratedKeyHolder();
@@ -92,22 +200,24 @@ public class BankSubmissionRepository {
                     Statement.RETURN_GENERATED_KEYS
             );
 
-            ps.setLong(1, submission.outboxId());
-            ps.setString(2, submission.paymentId());
-            ps.setString(3, submission.pain008Xml());
-            ps.setString(4, submission.idempotencyKey());
-            ps.setString(5, submission.submissionStatus());
-            ps.setString(6, submission.providerReference());
-            ps.setString(7, submission.responseMessage());
-            ps.setInt(8, submission.retryCount());
-            ps.setTimestamp(9, Timestamp.from(submission.createdAt()));
-            ps.setTimestamp(10, Timestamp.from(submission.updatedAt()));
+            ps.setString(1, submission.correlationId());
+            ps.setLong(2, submission.outboxId());
+            ps.setString(3, submission.paymentId());
+            ps.setString(4, submission.pain008Xml());
+            ps.setString(5, submission.idempotencyKey());
+            ps.setString(6, submission.submissionStatus());
+            ps.setString(7, submission.providerReference());
+            ps.setString(8, submission.responseMessage());
+            ps.setInt(9, submission.retryCount());
+            ps.setTimestamp(10, Timestamp.from(submission.createdAt()));
+            ps.setTimestamp(11, Timestamp.from(submission.updatedAt()));
 
             return ps;
         }, keyHolder);
 
         return new BankSubmission(
                 keyHolder.getKey().longValue(),
+                submission.correlationId(),
                 submission.outboxId(),
                 submission.paymentId(),
                 submission.pain008Xml(),
@@ -121,35 +231,26 @@ public class BankSubmissionRepository {
         );
     }
 
-    public void updateSubmissionResult(
-            Long submissionId,
-            BankSubmissionStatus submissionStatus,
-            String providerReference,
-            String responseMessage) {
 
-        String sql = """
-        UPDATE BANK_SUBMISSION
-        SET
-            SUBMISSION_STATUS = ?,
-            PROVIDER_REFERENCE = ?,
-            RESPONSE_MESSAGE = ?,
-            UPDATED_AT = CURRENT_TIMESTAMP
-        WHERE SUBMISSION_ID = ?
-        """;
+    private BankSubmission mapSubmission(
+            java.sql.ResultSet rs) throws java.sql.SQLException {
 
-        int rowsAffected = jdbcTemplate.update(
-                sql,
-                submissionStatus.name(),
-                providerReference,
-                responseMessage,
-                submissionId
+        Timestamp createdAt = rs.getTimestamp("CREATED_AT");
+        Timestamp updatedAt = rs.getTimestamp("UPDATED_AT");
+
+        return new BankSubmission(
+                rs.getLong("SUBMISSION_ID"),
+                rs.getString("CORRELATION_ID"),
+                rs.getLong("OUTBOX_ID"),
+                rs.getString("PAYMENT_ID"),
+                rs.getString("PAIN008_XML"),
+                rs.getString("IDEMPOTENCY_KEY"),
+                rs.getString("SUBMISSION_STATUS"),
+                rs.getString("PROVIDER_REFERENCE"),
+                rs.getString("RESPONSE_MESSAGE"),
+                rs.getInt("RETRY_COUNT"),
+                createdAt.toInstant(),
+                updatedAt.toInstant()
         );
-
-        if (rowsAffected == 0) {
-            throw new IllegalStateException(
-                    "Bank submission not found. submissionId="
-                            + submissionId
-            );
-        }
     }
 }

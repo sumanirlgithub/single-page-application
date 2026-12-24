@@ -13,7 +13,8 @@ public enum ErrorMessages {
     UNAUTHORIZED_ACCESS("unauthorized.access", "Unauthorized access for sensitive case user"),
     ACTION_NOT_SUPPORTED("action.not.supported", "Action not supported"),
     DUPLICATE_MANDATE_SUBMISSION("duplicate.mandate.exist", "Direct Debit mandate already created with the same originatingSystemReference"),
-    DUPLICATE_PAYMENT_SUBMISSION("duplicate.payment.exist", "Payment already created with the same originatingSystemReference");
+    DUPLICATE_PAYMENT_SUBMISSION("duplicate.payment.exist", "Payment already created with the same originatingSystemReference"),
+    INVALID_CREDITED_DATE("invalid.credited.data", "Credited date is invalid");
 
     private final String errorCode;
     private final String errorDesc;

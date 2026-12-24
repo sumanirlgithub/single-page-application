@@ -65,6 +65,7 @@ public class PaymentControllerV1 {
             @RequestHeader(value = IDEMPOTENCY_KEY_HEADER, required = false) String idempotencyKey,
             Authentication authentication) {
 
+        log.info("event=PAYMENT_REQUEST_RECEIVED");
         Payment payment = paymentWorkflowService.createPayment(paymentDTO);
 
         log.info("Payment Created Successfully");

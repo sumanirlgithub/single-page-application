@@ -54,6 +54,7 @@ public class BankSubmissionService {
 
         BankSubmission submission = new BankSubmission(
                 null,
+                event.correlationId(),
                 event.outboxId(),
                 event.paymentId(),
                 event.pain008Xml(),
@@ -67,6 +68,6 @@ public class BankSubmissionService {
         );
 
         //save data into BANK_SUBMISSION table
-        bankSubmissionRepository.save(submission);
+        bankSubmissionRepository.storeSubmission(submission);
     }
 }
